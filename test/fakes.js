@@ -41,8 +41,10 @@ export async function fakeNtfy() {
     const from = /^\d{9,}$/.test(since) ? Number(since) : 0;
     const old = at >= 0 ? kept.slice(at + 1) : kept.filter(m => m.time >= from);
     const poll = url.searchParams.get('poll') === '1';
+    const raw = part === 'raw';
+    response.setHeader('Content-Type', raw ? 'text/plain; charset=utf-8' : 'application/x-ndjson; charset=utf-8');
     if (!poll) response.write(JSON.stringify({ id: 'open', time: 0, event: 'open', topic }) + '\n');
-    for (const m of old) response.write(JSON.stringify(m) + '\n');
+    for (const m of old) response.write((raw ? m.message.replaceAll('\n', ' ') : JSON.stringify(m)) + '\n');
     if (poll) { ntfy.polls++; return response.end(); }
     const l = { topic, response };
     listeners.add(l);
@@ -61,12 +63,15 @@ export function fakePhone(line, commands) {
   const headers = { 'X-Shortwire-Key': setup.relay_key ?? '' };
   const seen = new Set();
   const phone = { ran: [], refused: [] };
-  const post = body => fetch(setup.answers, { method: 'POST', headers: { ...headers, Title: body.id }, body: JSON.stringify(body) });
+  const post = body => fetch(setup.answers, { method: 'POST', headers, body: JSON.stringify(body) });
   phone.wake = async () => {
-    const page = await (await fetch(setup.jobs + '2m', { headers })).text();
+    const response = await fetch(setup.jobs, { headers });
+    // Shortcuts reads text only when it is called text; anything else is a file to it.
+    if (!response.headers.get('content-type').startsWith('text/plain')) return;
+    const page = await response.text();
     for (const text of page.split('\n')) {
-      if (!text.includes('"message"')) continue;
-      const job = JSON.parse(JSON.parse(text).message);
+      if (!text) continue;
+      const job = JSON.parse(text);
       if (seen.has(job.id)) continue;
       seen.add(job.id);
       if (sign(setup.key, job) !== job.sig) {

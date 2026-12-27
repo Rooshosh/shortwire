@@ -65,7 +65,7 @@ export function setupLine(s: Settings): string {
   const auth = !s.relay && s.ntfyToken ? `auth=${Buffer.from(`Bearer ${s.ntfyToken}`).toString('base64url')}` : '';
   return JSON.stringify({
     v: 1,
-    jobs: `${at}${slash}jobs/json?${auth && `${auth}&`}poll=1&since=`,
+    jobs: `${at}${slash}jobs/raw?poll=1&since=2m${auth && `&${auth}`}`,
     answers: `${at}${slash}answers${auth && `?${auth}`}`,
     key: s.key,
     ...(s.relayKey && { relay_key: s.relayKey }),

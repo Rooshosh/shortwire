@@ -61,9 +61,11 @@ export function relay(key: string): Server {
       const text = await read(request);
       return text === undefined ? reply(response, 413, { error: 'too long' }) : reply(response, 200, topic.add(text));
     }
-    if (topic && request.method === 'GET' && part === 'json') {
-      response.writeHead(200, { 'Content-Type': 'application/x-ndjson', 'Cache-Control': 'no-store' });
-      const write = (m: object) => response.write(JSON.stringify(m) + '\n');
+    if (topic && request.method === 'GET' && (part === 'json' || part === 'raw')) {
+      // The phone asks for /raw: Shortcuts takes x-ndjson for a file, and gives its name instead of the text.
+      const type = part === 'raw' ? 'text/plain; charset=utf-8' : 'application/x-ndjson';
+      response.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'no-store' });
+      const write = (m: Message) => response.write((part === 'raw' ? m.message.replaceAll('\n', ' ') : JSON.stringify(m)) + '\n');
       topic.after(url.searchParams.get('since')).forEach(write);
       if (url.searchParams.get('poll') === '1') return response.end();
       response.flushHeaders();

@@ -66,10 +66,10 @@ test('the signature covers every part of a job', () => {
 
 test('the setup line fits a private ntfy server and an own relay', () => {
   const secured = JSON.parse(setupLine(newSettings('https://ntfy.example/', 'tk_1')));
-  assert.match(secured.jobs, /^https:\/\/ntfy\.example\/sw-[0-9a-f]{32}-jobs\/json\?auth=[\w-]+&poll=1&since=$/);
+  assert.match(secured.jobs, /^https:\/\/ntfy\.example\/sw-[0-9a-f]{32}-jobs\/raw\?poll=1&since=2m&auth=[\w-]+$/);
   assert.match(secured.answers, /-answers\?auth=/);
   const own = JSON.parse(setupLine(newSettings('https://ntfy.sh', undefined, 'https://me.example/')));
-  assert.equal(own.jobs, 'https://me.example/jobs/json?poll=1&since=');
+  assert.equal(own.jobs, 'https://me.example/jobs/raw?poll=1&since=2m');
   assert.equal(own.answers, 'https://me.example/answers');
   assert.ok(own.relay_key && own.relay_key !== own.key);
 });
