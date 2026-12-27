@@ -45,8 +45,14 @@ export class Transport {
   }
   async answers(id: string): Promise<Answer | undefined> {
     let response: Response;
-    if (this.config.relay) response = await request(`${baseUrl(this.config.relay)}/answers?id=${encodeURIComponent(id)}`, { headers: { 'X-Shortwire-Key': this.config.key } });
-    else response = await request(`${ntfyUrl(this.config, `${this.config.base}-answers`)}/json?since=all`, { headers: authHeaders(this.config) });
+    const url = this.config.relay ? `${baseUrl(this.config.relay)}/answers?id=${encodeURIComponent(id)}` : `${ntfyUrl(this.config, `${this.config.base}-answers`)}/json?since=all`;
+    const headers = this.config.relay ? { 'X-Shortwire-Key': this.config.key } : authHeaders(this.config);
+    for (let attempt = 0; ; attempt++) {
+      response = await request(url, { headers });
+      if (response.status !== 429 || attempt >= 3) break;
+      await readLimited(response);
+      await new Promise(resolve => setTimeout(resolve, Math.min(3000, Math.max(100, Number(response.headers.get('retry-after') || 1) * 1000))));
+    }
     if (response.status === 404 || response.status === 204) { await readLimited(response); return undefined; }
     if (!response.ok) { const detail = (await readLimited(response)).slice(0, 200); throw new Error(`Could not read answers (HTTP ${response.status}${detail ? `: ${detail}` : ''}).`); }
     const text = await readLimited(response); if (!text.trim()) return undefined;
