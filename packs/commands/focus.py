@@ -2,28 +2,41 @@
 from pack import Pack, arg
 from shortcut import text
 
-MODES = {'Do Not Disturb': 'com.apple.donotdisturb.mode.default', 'Personal': 'com.apple.focus.personal-time', 'Work': 'com.apple.focus.work', 'Sleep': 'com.apple.sleep.sleep-mode'}
+QUIET = {'Do Not Disturb': 'com.apple.donotdisturb.mode.default'}         # on every phone
+OTHERS = {'Personal': 'com.apple.focus.personal-time', 'Work': 'com.apple.focus.work', 'Sleep': 'com.apple.sleep.sleep-mode'}
 
 
 def make(only):
-    p = Pack('focus', 'Focus', 'Focus on, off and which', only)
+    p = Pack('focus', 'Focus', 'Do Not Disturb and other Focuses', only)
+    state = arg('state', 'string', 'on or off', values=['on', 'off'])
+    until = arg('until', 'string', 'time it ends, such as 18:30, only with on', required=False)
 
-    @p.command('focus', 'read', 'The Focus that is on, or nothing.')
-    def _():
+    def switch(name, ident):
+        mode = {'DisplayString': name, 'Identifier': ident}
+        with p.if_(p.arg('state'), 'is', 'off'):
+            p.do('dnd.set', Operation='Turn', Enabled=0, FocusModes=mode)
+        with p.if_(p.arg('state'), 'is', 'on'):
+            with p.if_(p.arg('until'), 'has a value') as timed:
+                p.do('dnd.set', Operation='Turn', Enabled=1, AssertionType='Time', Time=text(p.date('until')), FocusModes=mode)
+                timed.otherwise()
+                p.do('dnd.set', Operation='Turn', Enabled=1, AssertionType='Turned Off', FocusModes=mode)
+
+    def now():
         p.give_fields(focus=p.do('dnd.getfocus', 'Focus'))
 
-    @p.command('focus.set', 'change', 'Turn a Focus on or off. One that is not set up on the phone cannot be turned on.', arg('mode', 'string', 'which Focus', values=list(MODES)),
-               arg('state', 'string', 'on or off', values=['on', 'off']), arg('until', 'string', 'time it ends, such as 18:30, only with on', required=False))
+    @p.command('focus', 'read', 'The Focus that is on. Empty when none is.')
     def _():
-        for name, ident in MODES.items():
-            mode = {'DisplayString': name, 'Identifier': ident}
+        now()
+
+    @p.command('do-not-disturb', 'change', 'Turn Do Not Disturb on or off.', state, until)
+    def _():
+        switch(*next(iter(QUIET.items())))
+        now()
+
+    @p.command('focus.set', 'change', 'Turn a Focus on or off. It must be set up on the phone, or nothing comes back.', arg('mode', 'string', 'which Focus', values=list(OTHERS)), state, until)
+    def _():
+        for name, ident in OTHERS.items():
             with p.if_(p.arg('mode'), 'is', name):
-                with p.if_(p.arg('state'), 'is', 'off'):
-                    p.do('dnd.set', Operation='Turn', Enabled=0, FocusModes=mode)
-                with p.if_(p.arg('state'), 'is', 'on'):
-                    with p.if_(p.arg('until'), 'has a value') as timed:
-                        p.do('dnd.set', Operation='Turn', Enabled=1, AssertionType='Time', Time=text(p.date('until')), FocusModes=mode)
-                        timed.otherwise()
-                        p.do('dnd.set', Operation='Turn', Enabled=1, AssertionType='Turned Off', FocusModes=mode)
-        p.give_fields(focus=p.do('dnd.getfocus', 'Focus'))
+                switch(name, ident)
+        now()
     return p

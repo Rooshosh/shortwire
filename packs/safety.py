@@ -36,7 +36,7 @@ def main():
             if turn == 0:
                 simulate.post(f'{server}/{simulate.BASE}-jobs', json.dumps(one))
         sent.append((title, one['id']))
-        got, _, asked = simulate.wait(phone, server, one['id'], 20)
+        got, _, asked = simulate.wait(phone, server, one['id'], 40)
         report(part in json.dumps(got), title, f'{json.dumps(got)} {asked or ""}')
 
     expect('three wake-ups', job('Shortwire Device', battery), '"ok": true', wakes=3)

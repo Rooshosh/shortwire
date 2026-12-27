@@ -165,21 +165,25 @@ def answers(server, ident):
     return [json.loads(m) for m in messages(server, 'answers', int(time.time()) - 600) if ident in m]
 
 
-def wait(phone, server, ident, seconds):
-    """Wait for the answer to a job: (answer or None, seconds, what iOS asked)."""
-    start, asked = time.time(), []
+def wait(phone, server, ident, seconds, again=(6, 12, 20)):
+    """Wait for the answer to a job: (answer or None, seconds, what iOS asked). It repeats the notification as the
+    computer does, because iOS holds an automation back for some seconds after a run that failed."""
+    start, asked, again = time.time(), [], list(again)
     while time.time() - start < seconds + 5 * len(asked):
         time.sleep(.3)
         got = answers(server, ident)
         if got:
             return got[0], time.time() - start, asked
+        if again and time.time() - start > again[0]:
+            again.pop(0)
+            phone.notify()
         question = phone.say_yes() if time.time() - start > 2 else None
         if question:
             asked.append(question)
     return None, time.time() - start, asked
 
 
-def run(phone, server, sent, seconds=20):
+def run(phone, server, sent, seconds=25):
     post(f'{server}/{BASE}-jobs', json.dumps(sent))
     phone.notify()
     return wait(phone, server, sent['id'], seconds)

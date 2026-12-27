@@ -2,3 +2,5 @@ node_modules/
 dist/
 __pycache__/
 *.tgz
+build/
+dist-shortcuts/untested/
