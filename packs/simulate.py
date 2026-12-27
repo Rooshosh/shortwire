@@ -165,7 +165,7 @@ def answers(server, ident):
     return [json.loads(m) for m in messages(server, 'answers', int(time.time()) - 600) if ident in m]
 
 
-def wait(phone, server, ident, seconds, again=(6, 12, 20)):
+def wait(phone, server, ident, seconds, again=(6, 12, *range(20, 200, 10))):
     """Wait for the answer to a job: (answer or None, seconds, what iOS asked). It repeats the notification as the
     computer does, because iOS holds an automation back for some seconds after a run that failed."""
     start, asked, again = time.time(), [], list(again)
@@ -218,12 +218,13 @@ def main():
     packs = build.packs(untested=given.untested)
     where = {c['name']: p.name for p in packs for c in p.commands}
     server, phone = start(packs)
-    good = []
+    good, seconds = [], 25
     for line in given.commands:
         name, *pairs = shlex.split(line)
         args = {k: json.loads(v) if re.fullmatch(r'-?\d+(\.\d+)?|true|false', v) else v for k, v in (pair.split('=', 1) for pair in pairs)}
-        got, seconds, asked = run(phone, server, job(where[name], {**args, 'command': name}))
-        print(f'{line} | {seconds:.1f} s | {json.dumps(got, ensure_ascii=False) if got else "NO ANSWER"}', *(f'\n    asked: {q}' for q in asked), flush=True)
+        got, took, asked = run(phone, server, job(where[name], {**args, 'command': name}), seconds)
+        print(f'{line} | {took:.1f} s | {json.dumps(got, ensure_ascii=False) if got else "NO ANSWER"}', *(f'\n    asked: {q}' for q in asked), flush=True)
+        seconds = 25 if got else 150        # after a run that failed, iOS holds the automation back
         if got and got.get('ok'):
             good.append(name)
     if given.record:

@@ -1,0 +1,834 @@
+{
+ "v": 1,
+ "packs": [
+  {
+   "id": "device",
+   "shortcut": "Shortwire Device",
+   "title": "Battery, state and settings",
+   "file": "Shortwire Device.shortcut"
+  },
+  {
+   "id": "display",
+   "shortcut": "Shortwire Display",
+   "title": "Brightness, dark mode and flashlight",
+   "file": "Shortwire Display.shortcut"
+  },
+  {
+   "id": "audio",
+   "shortcut": "Shortwire Audio",
+   "title": "Volume, playback and speech",
+   "file": "Shortwire Audio.shortcut"
+  },
+  {
+   "id": "focus",
+   "shortcut": "Shortwire Focus",
+   "title": "Do Not Disturb and other Focuses",
+   "file": "Shortwire Focus.shortcut"
+  },
+  {
+   "id": "reminders",
+   "shortcut": "Shortwire Reminders",
+   "title": "Find, add and tick off reminders",
+   "file": "Shortwire Reminders.shortcut"
+  },
+  {
+   "id": "calendar",
+   "shortcut": "Shortwire Calendar",
+   "title": "Find and add events",
+   "file": "Shortwire Calendar.shortcut"
+  },
+  {
+   "id": "places",
+   "shortcut": "Shortwire Places",
+   "title": "Location, weather and travel time",
+   "file": "Shortwire Places.shortcut"
+  },
+  {
+   "id": "apps",
+   "shortcut": "Shortwire Apps",
+   "title": "Open apps and links, clipboard, notify, ask",
+   "file": "Shortwire Apps.shortcut"
+  }
+ ],
+ "commands": [
+  {
+   "name": "battery",
+   "pack": "device",
+   "kind": "read",
+   "does": "Battery level in percent, and whether the phone is charging.",
+   "args": [],
+   "ios": "27.0",
+   "tested": [
+    "simulator, iOS 27.0"
+   ]
+  },
+  {
+   "name": "state",
+   "pack": "device",
+   "kind": "read",
+   "does": "Battery, lock, screen, Focus, open app and what is playing, in one go.",
+   "args": [],
+   "ios": "27.0",
+   "tested": [
+    "simulator, iOS 27.0"
+   ]
+  },
+  {
+   "name": "device-info",
+   "pack": "device",
+   "kind": "read",
+   "does": "Name, model and iOS version of the phone.",
+   "args": [],
+   "ios": "27.0",
+   "tested": [
+    "simulator, iOS 27.0"
+   ]
+  },
+  {
+   "name": "time",
+   "pack": "device",
+   "kind": "read",
+   "does": "Date, time and offset from UTC on the phone.",
+   "args": [],
+   "ios": "27.0",
+   "tested": [
+    "simulator, iOS 27.0"
+   ]
+  },
+  {
+   "name": "ip-address",
+   "pack": "device",
+   "kind": "read",
+   "does": "The local IP address of the phone.",
+   "args": [],
+   "ios": "27.0",
+   "tested": [
+    "simulator, iOS 27.0"
+   ]
+  },
+  {
+   "name": "orientation-lock",
+   "pack": "device",
+   "kind": "change",
+   "does": "Portrait orientation lock.",
+   "args": [
+    {
+     "name": "state",
+     "type": "string",
+     "required": true,
+     "does": "on, off or toggle",
+     "values": [
+      "on",
+      "off",
+      "toggle"
+     ]
+    }
+   ],
+   "ios": "27.0",
+   "tested": [
+    "simulator, iOS 27.0"
+   ]
+  },
+  {
+   "name": "appearance",
+   "pack": "display",
+   "kind": "change",
+   "does": "Light or dark mode.",
+   "args": [
+    {
+     "name": "style",
+     "type": "string",
+     "required": true,
+     "does": "light, dark or toggle",
+     "values": [
+      "light",
+      "dark",
+      "toggle"
+     ]
+    }
+   ],
+   "ios": "27.0",
+   "tested": [
+    "simulator, iOS 27.0"
+   ]
+  },
+  {
+   "name": "speak",
+   "pack": "audio",
+   "kind": "change",
+   "does": "Say something aloud on the phone.",
+   "args": [
+    {
+     "name": "text",
+     "type": "string",
+     "required": true,
+     "does": "what to say"
+    },
+    {
+     "name": "language",
+     "type": "string",
+     "required": false,
+     "does": "such as en-US or nb-NO; the language of the phone if left out"
+    }
+   ],
+   "ios": "27.0",
+   "tested": [
+    "simulator, iOS 27.0"
+   ]
+  },
+  {
+   "name": "play-sound",
+   "pack": "audio",
+   "kind": "change",
+   "does": "Play a short notification sound.",
+   "args": [],
+   "ios": "27.0",
+   "tested": [
+    "simulator, iOS 27.0"
+   ]
+  },
+  {
+   "name": "focus",
+   "pack": "focus",
+   "kind": "read",
+   "does": "The Focus that is on. Empty when none is.",
+   "args": [],
+   "ios": "27.0",
+   "tested": [
+    "simulator, iOS 27.0"
+   ]
+  },
+  {
+   "name": "do-not-disturb",
+   "pack": "focus",
+   "kind": "change",
+   "does": "Turn Do Not Disturb on or off.",
+   "args": [
+    {
+     "name": "state",
+     "type": "string",
+     "required": true,
+     "does": "on or off",
+     "values": [
+      "on",
+      "off"
+     ]
+    },
+    {
+     "name": "until",
+     "type": "string",
+     "required": false,
+     "does": "time it ends, such as 18:30, only with on"
+    }
+   ],
+   "ios": "27.0",
+   "tested": [
+    "simulator, iOS 27.0"
+   ]
+  },
+  {
+   "name": "reminders",
+   "pack": "reminders",
+   "kind": "read",
+   "does": "Open reminders, the first due first.",
+   "args": [
+    {
+     "name": "limit",
+     "type": "number",
+     "required": false,
+     "does": "how many at most, 10 if left out",
+     "min": 1,
+     "max": 50
+    }
+   ],
+   "ios": "27.0",
+   "tested": [
+    "simulator, iOS 27.0"
+   ]
+  },
+  {
+   "name": "reminders.find",
+   "pack": "reminders",
+   "kind": "read",
+   "does": "Search all reminders by title, also the ones that are done.",
+   "args": [
+    {
+     "name": "text",
+     "type": "string",
+     "required": true,
+     "does": "part of the title"
+    },
+    {
+     "name": "limit",
+     "type": "number",
+     "required": false,
+     "does": "how many at most, 10 if left out",
+     "min": 1,
+     "max": 50
+    }
+   ],
+   "ios": "27.0",
+   "tested": [
+    "simulator, iOS 27.0"
+   ]
+  },
+  {
+   "name": "reminders.due",
+   "pack": "reminders",
+   "kind": "read",
+   "does": "Open reminders that are due in a period.",
+   "args": [
+    {
+     "name": "after",
+     "type": "string",
+     "required": true,
+     "does": "start of the period, such as 2026-12-31 18:00"
+    },
+    {
+     "name": "before",
+     "type": "string",
+     "required": true,
+     "does": "end of the period"
+    },
+    {
+     "name": "limit",
+     "type": "number",
+     "required": false,
+     "does": "how many at most, 10 if left out",
+     "min": 1,
+     "max": 50
+    }
+   ],
+   "ios": "27.0",
+   "tested": [
+    "simulator, iOS 27.0"
+   ]
+  },
+  {
+   "name": "reminders.lists",
+   "pack": "reminders",
+   "kind": "read",
+   "does": "The names of the reminder lists.",
+   "args": [],
+   "ios": "27.0",
+   "tested": [
+    "simulator, iOS 27.0"
+   ]
+  },
+  {
+   "name": "reminder.add",
+   "pack": "reminders",
+   "kind": "change",
+   "does": "Add a reminder to the default list.",
+   "args": [
+    {
+     "name": "title",
+     "type": "string",
+     "required": true,
+     "does": "what to remember"
+    },
+    {
+     "name": "due",
+     "type": "string",
+     "required": false,
+     "does": "when to be reminded, such as 2026-12-31 18:00"
+    },
+    {
+     "name": "notes",
+     "type": "string",
+     "required": false,
+     "does": "more text"
+    }
+   ],
+   "ios": "27.0",
+   "tested": [
+    "simulator, iOS 27.0"
+   ]
+  },
+  {
+   "name": "reminder.reschedule",
+   "pack": "reminders",
+   "kind": "change",
+   "does": "Give an open reminder another time.",
+   "args": [
+    {
+     "name": "title",
+     "type": "string",
+     "required": true,
+     "does": "the whole title"
+    },
+    {
+     "name": "due",
+     "type": "string",
+     "required": true,
+     "does": "such as 2026-12-31 18:00"
+    }
+   ],
+   "ios": "27.0",
+   "tested": [
+    "simulator, iOS 27.0"
+   ]
+  },
+  {
+   "name": "reminder.done",
+   "pack": "reminders",
+   "kind": "change",
+   "does": "Tick off an open reminder.",
+   "args": [
+    {
+     "name": "title",
+     "type": "string",
+     "required": true,
+     "does": "the whole title"
+    }
+   ],
+   "ios": "27.0",
+   "tested": [
+    "simulator, iOS 27.0"
+   ]
+  },
+  {
+   "name": "reminder.undone",
+   "pack": "reminders",
+   "kind": "change",
+   "does": "Open a reminder again that was ticked off.",
+   "args": [
+    {
+     "name": "title",
+     "type": "string",
+     "required": true,
+     "does": "the whole title"
+    }
+   ],
+   "ios": "27.0",
+   "tested": [
+    "simulator, iOS 27.0"
+   ]
+  },
+  {
+   "name": "events",
+   "pack": "calendar",
+   "kind": "read",
+   "does": "The next calendar events.",
+   "args": [
+    {
+     "name": "limit",
+     "type": "number",
+     "required": false,
+     "does": "how many at most, 10 if left out",
+     "min": 1,
+     "max": 50
+    }
+   ],
+   "ios": "27.0",
+   "tested": [
+    "simulator, iOS 27.0"
+   ]
+  },
+  {
+   "name": "events.between",
+   "pack": "calendar",
+   "kind": "read",
+   "does": "Calendar events that start in a period.",
+   "args": [
+    {
+     "name": "after",
+     "type": "string",
+     "required": true,
+     "does": "start of the period, such as 2026-12-31 18:00"
+    },
+    {
+     "name": "before",
+     "type": "string",
+     "required": true,
+     "does": "end of the period"
+    },
+    {
+     "name": "limit",
+     "type": "number",
+     "required": false,
+     "does": "how many at most, 10 if left out",
+     "min": 1,
+     "max": 50
+    }
+   ],
+   "ios": "27.0",
+   "tested": [
+    "simulator, iOS 27.0"
+   ]
+  },
+  {
+   "name": "events.find",
+   "pack": "calendar",
+   "kind": "read",
+   "does": "Search calendar events by title in a period.",
+   "args": [
+    {
+     "name": "text",
+     "type": "string",
+     "required": true,
+     "does": "part of the title"
+    },
+    {
+     "name": "after",
+     "type": "string",
+     "required": true,
+     "does": "start of the period, such as 2026-12-31 18:00"
+    },
+    {
+     "name": "before",
+     "type": "string",
+     "required": true,
+     "does": "end of the period"
+    },
+    {
+     "name": "limit",
+     "type": "number",
+     "required": false,
+     "does": "how many at most, 10 if left out",
+     "min": 1,
+     "max": 50
+    }
+   ],
+   "ios": "27.0",
+   "tested": [
+    "simulator, iOS 27.0"
+   ]
+  },
+  {
+   "name": "event.add",
+   "pack": "calendar",
+   "kind": "change",
+   "does": "Add an event to the default calendar. Nobody is invited.",
+   "args": [
+    {
+     "name": "title",
+     "type": "string",
+     "required": true,
+     "does": "title"
+    },
+    {
+     "name": "start",
+     "type": "string",
+     "required": true,
+     "does": "such as 2026-12-31 18:00"
+    },
+    {
+     "name": "end",
+     "type": "string",
+     "required": true,
+     "does": "when it ends"
+    },
+    {
+     "name": "place",
+     "type": "string",
+     "required": false,
+     "does": "where"
+    },
+    {
+     "name": "notes",
+     "type": "string",
+     "required": false,
+     "does": "more text"
+    }
+   ],
+   "ios": "27.0",
+   "tested": [
+    "simulator, iOS 27.0"
+   ]
+  },
+  {
+   "name": "places.find",
+   "pack": "places",
+   "kind": "read",
+   "does": "Places near the phone, the nearest first.",
+   "args": [
+    {
+     "name": "text",
+     "type": "string",
+     "required": true,
+     "does": "such as pharmacy, or a name"
+    }
+   ],
+   "ios": "27.0",
+   "tested": [
+    "simulator, iOS 27.0"
+   ]
+  },
+  {
+   "name": "location",
+   "pack": "places",
+   "kind": "read",
+   "does": "Where the phone is, with address.",
+   "args": [],
+   "ios": "27.0",
+   "tested": [
+    "simulator, iOS 27.0"
+   ]
+  },
+  {
+   "name": "weather",
+   "pack": "places",
+   "kind": "read",
+   "does": "The weather now where the phone is.",
+   "args": [],
+   "ios": "27.0",
+   "tested": [
+    "simulator, iOS 27.0"
+   ]
+  },
+  {
+   "name": "weather.ahead",
+   "pack": "places",
+   "kind": "read",
+   "does": "The weather ahead where the phone is.",
+   "args": [
+    {
+     "name": "by",
+     "type": "string",
+     "required": true,
+     "does": "by hour or by day",
+     "values": [
+      "Hourly",
+      "Daily"
+     ]
+    }
+   ],
+   "ios": "27.0",
+   "tested": [
+    "simulator, iOS 27.0"
+   ]
+  },
+  {
+   "name": "travel-time",
+   "pack": "places",
+   "kind": "read",
+   "does": "How long it takes from the phone to a place.",
+   "args": [
+    {
+     "name": "to",
+     "type": "string",
+     "required": true,
+     "does": "address or name of a place"
+    },
+    {
+     "name": "by",
+     "type": "string",
+     "required": true,
+     "does": "how to travel",
+     "values": [
+      "Driving",
+      "Walking",
+      "Transit",
+      "Biking"
+     ]
+    }
+   ],
+   "ios": "27.0",
+   "tested": [
+    "simulator, iOS 27.0"
+   ]
+  },
+  {
+   "name": "distance",
+   "pack": "places",
+   "kind": "read",
+   "does": "How far it is from the phone to a place, in a straight line.",
+   "args": [
+    {
+     "name": "to",
+     "type": "string",
+     "required": true,
+     "does": "address or name of a place"
+    }
+   ],
+   "ios": "27.0",
+   "tested": [
+    "simulator, iOS 27.0"
+   ]
+  },
+  {
+   "name": "directions",
+   "pack": "places",
+   "kind": "change",
+   "does": "Show the way to a place in Maps. The phone must be unlocked.",
+   "args": [
+    {
+     "name": "to",
+     "type": "string",
+     "required": true,
+     "does": "address or name of a place"
+    },
+    {
+     "name": "by",
+     "type": "string",
+     "required": true,
+     "does": "how to travel",
+     "values": [
+      "Driving",
+      "Walking",
+      "Transit",
+      "Biking"
+     ]
+    }
+   ],
+   "ios": "27.0",
+   "tested": [
+    "simulator, iOS 27.0"
+   ]
+  },
+  {
+   "name": "app",
+   "pack": "apps",
+   "kind": "read",
+   "does": "The app on the screen now.",
+   "args": [],
+   "ios": "27.0",
+   "tested": [
+    "simulator, iOS 27.0"
+   ]
+  },
+  {
+   "name": "app.open",
+   "pack": "apps",
+   "kind": "change",
+   "does": "Open an app. The phone must be unlocked.",
+   "args": [
+    {
+     "name": "name",
+     "type": "string",
+     "required": true,
+     "does": "the name under its icon, or its bundle id"
+    }
+   ],
+   "ios": "27.0",
+   "tested": [
+    "simulator, iOS 27.0"
+   ]
+  },
+  {
+   "name": "url.open",
+   "pack": "apps",
+   "kind": "change",
+   "does": "Open a web address or an app link. The phone must be unlocked.",
+   "args": [
+    {
+     "name": "url",
+     "type": "string",
+     "required": true,
+     "does": "https://… or a link an app understands"
+    }
+   ],
+   "ios": "27.0",
+   "tested": [
+    "simulator, iOS 27.0"
+   ]
+  },
+  {
+   "name": "home-screen",
+   "pack": "apps",
+   "kind": "change",
+   "does": "Go to the Home Screen. The phone must be unlocked.",
+   "args": [],
+   "ios": "27.0",
+   "tested": [
+    "simulator, iOS 27.0"
+   ]
+  },
+  {
+   "name": "clipboard",
+   "pack": "apps",
+   "kind": "read",
+   "does": "The text on the clipboard.",
+   "args": [],
+   "ios": "27.0",
+   "tested": [
+    "simulator, iOS 27.0"
+   ]
+  },
+  {
+   "name": "clipboard.set",
+   "pack": "apps",
+   "kind": "change",
+   "does": "Put text on the clipboard.",
+   "args": [
+    {
+     "name": "text",
+     "type": "string",
+     "required": true,
+     "does": "the text"
+    }
+   ],
+   "ios": "27.0",
+   "tested": [
+    "simulator, iOS 27.0"
+   ]
+  },
+  {
+   "name": "notify",
+   "pack": "apps",
+   "kind": "change",
+   "does": "Show a notification on the phone.",
+   "args": [
+    {
+     "name": "title",
+     "type": "string",
+     "required": true,
+     "does": "first line"
+    },
+    {
+     "name": "body",
+     "type": "string",
+     "required": false,
+     "does": "text below"
+    }
+   ],
+   "ios": "27.0",
+   "tested": [
+    "simulator, iOS 27.0"
+   ]
+  },
+  {
+   "name": "ask",
+   "pack": "apps",
+   "kind": "read",
+   "does": "Ask the person holding the phone a question and wait for a typed answer.",
+   "args": [
+    {
+     "name": "question",
+     "type": "string",
+     "required": true,
+     "does": "the question"
+    }
+   ],
+   "ios": "27.0",
+   "tested": [
+    "simulator, iOS 27.0"
+   ]
+  },
+  {
+   "name": "choose",
+   "pack": "apps",
+   "kind": "read",
+   "does": "Let the person holding the phone pick one of several answers.",
+   "args": [
+    {
+     "name": "question",
+     "type": "string",
+     "required": true,
+     "does": "the question"
+    },
+    {
+     "name": "options",
+     "type": "string",
+     "required": true,
+     "does": "the answers, with | between them"
+    }
+   ],
+   "ios": "27.0",
+   "tested": [
+    "simulator, iOS 27.0"
+   ]
+  }
+ ]
+}

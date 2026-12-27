@@ -30,7 +30,7 @@ def helpers(server):
 
 
 def main():
-    server, phone = simulate.start([*build.packs(untested=True), *helpers(simulate.address())])
+    server, phone = simulate.start([*build.packs(), *helpers(simulate.address())])
     battery, job, sent, wrong = {'command': 'battery'}, simulate.job, [], []
 
     def report(good, title, more):
@@ -45,7 +45,7 @@ def main():
         report(part in json.dumps(got), title, f'{json.dumps(got)} {asked or ""}')
 
     only_bursts = '--bursts' in sys.argv
-    for gap in [0, .05, .1, .15, .2, .3] if only_bursts else BURSTS:
+    for gap in [0, 0, 0, 0, .05, .1, .2] if only_bursts else BURSTS:
         mark = f'burst {gap} {time.time():.0f}'
         one = job('Shortwire Test Counts', {'mark': mark})
         simulate.post(f'{server}/{simulate.BASE}-jobs', json.dumps(one))

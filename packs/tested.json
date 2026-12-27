@@ -1,1 +1,119 @@
-{}
+{
+ "app": [
+  "simulator, iOS 27.0"
+ ],
+ "app.open": [
+  "simulator, iOS 27.0"
+ ],
+ "appearance": [
+  "simulator, iOS 27.0"
+ ],
+ "ask": [
+  "simulator, iOS 27.0"
+ ],
+ "battery": [
+  "simulator, iOS 27.0"
+ ],
+ "choose": [
+  "simulator, iOS 27.0"
+ ],
+ "clipboard": [
+  "simulator, iOS 27.0"
+ ],
+ "clipboard.set": [
+  "simulator, iOS 27.0"
+ ],
+ "device-info": [
+  "simulator, iOS 27.0"
+ ],
+ "directions": [
+  "simulator, iOS 27.0"
+ ],
+ "distance": [
+  "simulator, iOS 27.0"
+ ],
+ "do-not-disturb": [
+  "simulator, iOS 27.0"
+ ],
+ "event.add": [
+  "simulator, iOS 27.0"
+ ],
+ "events": [
+  "simulator, iOS 27.0"
+ ],
+ "events.between": [
+  "simulator, iOS 27.0"
+ ],
+ "events.find": [
+  "simulator, iOS 27.0"
+ ],
+ "focus": [
+  "simulator, iOS 27.0"
+ ],
+ "home-screen": [
+  "simulator, iOS 27.0"
+ ],
+ "ip-address": [
+  "simulator, iOS 27.0"
+ ],
+ "location": [
+  "simulator, iOS 27.0"
+ ],
+ "notify": [
+  "simulator, iOS 27.0"
+ ],
+ "orientation-lock": [
+  "simulator, iOS 27.0"
+ ],
+ "places.find": [
+  "simulator, iOS 27.0"
+ ],
+ "play-sound": [
+  "simulator, iOS 27.0"
+ ],
+ "reminder.add": [
+  "simulator, iOS 27.0"
+ ],
+ "reminder.done": [
+  "simulator, iOS 27.0"
+ ],
+ "reminder.reschedule": [
+  "simulator, iOS 27.0"
+ ],
+ "reminder.undone": [
+  "simulator, iOS 27.0"
+ ],
+ "reminders": [
+  "simulator, iOS 27.0"
+ ],
+ "reminders.due": [
+  "simulator, iOS 27.0"
+ ],
+ "reminders.find": [
+  "simulator, iOS 27.0"
+ ],
+ "reminders.lists": [
+  "simulator, iOS 27.0"
+ ],
+ "speak": [
+  "simulator, iOS 27.0"
+ ],
+ "state": [
+  "simulator, iOS 27.0"
+ ],
+ "time": [
+  "simulator, iOS 27.0"
+ ],
+ "travel-time": [
+  "simulator, iOS 27.0"
+ ],
+ "url.open": [
+  "simulator, iOS 27.0"
+ ],
+ "weather": [
+  "simulator, iOS 27.0"
+ ],
+ "weather.ahead": [
+  "simulator, iOS 27.0"
+ ]
+}

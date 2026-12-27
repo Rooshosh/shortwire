@@ -19,3 +19,25 @@ Seen in an iOS 27.0 simulator. What could not be tried there is marked.
 Open Shortwire in Shortcuts, press the **i** at the bottom, then **Import Questions**, **Customise Shortcut…**, paste the new line, **Done**.
 The automation stays as it was.
 
+## What iOS asks
+
+iOS asks the first time a pack does something new. Unlock the phone and run each command you want once, then answer:
+
+| Question | Command | Press |
+|---|---|---|
+| Allow "Shortwire Places" to access your current location? | location, weather, places | Allow |
+| A box with a place name and an address, "Don't Allow / Allow Once / Always Allow" | distance, travel-time | Always Allow |
+| Allow "Shortwire Apps" to copy to the clipboard? | clipboard.set | Allow |
+| Allow "Shortwire Apps" to display notifications? | notify | Allow |
+| Allow "Shortwire Apps" to open "example.org"? | url.open, once for each website | Allow |
+
+In the simulator iOS asked nothing for Shortwire itself (its server, running another Shortcut), nor for reminders and the calendar. A phone may
+ask for those too: we have not seen it on one yet. While a question waits, the command gives no answer.
+
+Adding a pack again, for example a newer version, brings its questions back.
+
+## If nothing happens
+
+- Is the automation still on? Adding Shortwire again switches it off.
+- "Automation failed" on the phone: a command failed there. After several in a row iOS waits, up to about two minutes, before it starts Shortwire again.
+- "Shortwire is not set up": the setup line is missing. See above.

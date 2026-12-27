@@ -1,19 +1,14 @@
-"""Apps, links, the clipboard and notifications."""
-from pack import CONTAINS, LIMIT, Pack, arg
+"""Apps, links, the clipboard, notifications and questions."""
+from pack import Pack, arg
 from shortcut import CLIPBOARD, text
 
 
 def make(only):
-    p = Pack('apps', 'Apps', 'Open apps and links, clipboard, notify', only)
+    p = Pack('apps', 'Apps', 'Open apps and links, clipboard, notify, ask', only)
 
     @p.command('app', 'read', 'The app on the screen now.')
     def _():
         p.give(p.do('getcurrentapp', 'Current App'))
-
-    @p.command('apps.find', 'read', 'Apps on the phone by name.', arg('text', 'string', 'part of the name'), LIMIT)
-    def _():
-        p.give_list(p.find('filter.apps', ('Name', CONTAINS, p.arg('text')), limit=p.number_or('limit', 10), sort='Name', order='A to Z'),
-                    lambda a: {'name': a.prop('Name'), 'bundle_id': a.prop('Bundle Identifier')})
 
     @p.command('app.open', 'change', 'Open an app.', arg('name', 'string', 'the name under its icon, or its bundle id'), unlocked=True)
     def _():
@@ -38,4 +33,14 @@ def make(only):
     @p.command('notify', 'change', 'Show a notification on the phone.', arg('title', 'string', 'first line'), arg('body', 'string', 'text below', required=False))
     def _():
         p.do('notification', WFNotificationActionTitle=text(p.arg('title')), WFNotificationActionBody=text(p.arg('body')))
+
+    @p.command('ask', 'read', 'Ask the person holding the phone a question and wait for a typed answer.', arg('question', 'string', 'the question'))
+    def _():
+        p.give(p.do('ask', 'Ask for Input', WFAskActionPrompt=text(p.arg('question')), WFInputType='Text'))
+
+    @p.command('choose', 'read', 'Let the person holding the phone pick one of several answers.', arg('question', 'string', 'the question'),
+               arg('options', 'string', 'the answers, with | between them'))
+    def _():
+        options = p.do('text.split', 'Split Text', text=text(p.arg('options')), WFTextSeparator='Custom', WFTextCustomSeparator='|')
+        p.give(p.do('choosefromlist', 'Chosen Item', WFInput=options, WFChooseFromListActionPrompt=text(p.arg('question'))))
     return p

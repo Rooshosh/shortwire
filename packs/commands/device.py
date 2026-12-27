@@ -29,6 +29,10 @@ def make(only):
         p.give_fields(name=p.detail('Device Name'), model=p.detail('Device Model'), ios=p.detail('System Version'), build=p.detail('System Build Number'),
                       width=number(p.detail('Screen Width')), height=number(p.detail('Screen Height')))
 
+    @p.command('time', 'read', 'Date, time and offset from UTC on the phone.')
+    def _():
+        p.give(p.do('date', 'Date', WFDateActionMode='Current Date').iso())
+
     @p.command('ip-address', 'read', 'The local IP address of the phone.')
     def _():
         p.give(p.do('getipaddress', 'IP Address', WFIPAddressSourceOption='Local'))
