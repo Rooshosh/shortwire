@@ -158,11 +158,20 @@ def job(run, args, key=KEY, age=0):
 
 def messages(server, topic, since):
     page = urllib.request.urlopen(f'{server}/{BASE}-{topic}/json?poll=1&since={since}').read().decode()
-    return [json.loads(line).get('message', '') for line in page.splitlines()]
+    lines = [json.loads(line) for line in page.splitlines()]
+    # ntfy keeps a message over 4,096 bytes as a file
+    return [urllib.request.urlopen(m['attachment']['url']).read().decode() if 'attachment' in m else m.get('message', '') for m in lines]
 
 
 def answers(server, ident):
-    return [json.loads(m) for m in messages(server, 'answers', int(time.time()) - 600) if ident in m]
+    """What the phone said about this job, {"ok": ...} each. An answer with a wrong signature is an error here."""
+    found = []
+    for message in messages(server, 'answers', int(time.time()) - 600):
+        if ident in message:
+            sent = json.loads(message)
+            right = hashlib.sha256('\n'.join([KEY, ident, 'answer', sent['body'], KEY]).encode()).hexdigest()
+            found.append(json.loads(sent['body']) if sent['sig'] == right else {'ok': False, 'error': 'THE SIGNATURE OF THIS ANSWER IS WRONG'})
+    return found
 
 
 def wait(phone, server, ident, seconds, again=(6, 12, *range(20, 200, 10))):

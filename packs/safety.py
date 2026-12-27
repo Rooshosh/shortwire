@@ -9,7 +9,8 @@ import time
 
 import build
 import shortwire
-from shortcut import INPUT, Shortcut, text
+from pack import Pack
+from shortcut import INPUT, Shortcut
 import simulate
 
 
@@ -21,12 +22,34 @@ def helpers(server):
     counts, breaks = Shortcut('Shortwire Test Counts'), Shortcut('Shortwire Test Breaks')
     for one in counts, breaks:
         one.do('downloadurl', WFURL=f'{server}/{simulate.BASE}-ran', WFHTTPMethod='POST', WFHTTPBodyType='File', WFRequestVariable=one.text(INPUT))
-    counts.output('{"v":1,"ok":true,"answer":"ran"}')
+    counts.output('{"ok":true,"answer":"ran"}')
     breaks.do('getitemfromlist', 'Item', WFInput=breaks.text('one'), WFItemSpecifier='Items in Range', WFItemRangeStart=5, WFItemRangeEnd=9)
     silent, other = Shortcut('Shortwire Test Silent'), Shortcut('Other')
     silent.do('nothing')
-    other.output(text('{"v":1,"ok":true,"answer":"ran"}'))
-    return [counts, breaks, silent, other]
+    other.output('{"ok":true,"answer":"ran"}')
+    return [counts, breaks, silent, other, echo()]
+
+
+def echo():
+    """Gives a text back, several times over if asked. For answers that are hard to carry unchanged."""
+    p = Pack('test', 'Test Echo', '', lambda name: True)
+
+    @p.command('echo', 'read', '')
+    def _():
+        repeat = p.times(p.number('times'))
+        with repeat:
+            p.text(p.arg('text'))
+        p.give(p.do('text.combine', 'Combined Text', text=repeat.results, WFTextSeparator='Custom', WFTextCustomSeparator=''))
+    return p
+
+
+HARD = {
+    'quotes and backslashes': 'He said "hi", it\'s \\ and \\n and {"ok":false} and \u201csmart\u201d',
+    'line breaks and tabs': 'one\ntwo\r\nthree\ttab\n\nlast',
+    'letters': '\u00e6\u00f8\u00e5 \u00c6\u00d8\u00c5 \u00df \u0142 e\u0301 \u00e9 \u65e5\u672c\u8a9e \u0627\u0644\u0639\u0631\u0628\u064a\u0629',
+    'emoji': '\U0001f600 \U0001f468\u200d\U0001f469\u200d\U0001f467 \U0001f1f3\U0001f1f4 \u2764\ufe0f',
+    'odd characters': 'a\u2028b\u2029c\u00a0d\u200be / <b>&amp;</b> %20 $x `y` ' + chr(0xfffc),
+}
 
 
 def main():
@@ -45,6 +68,11 @@ def main():
         report(part in json.dumps(got), title, f'{json.dumps(got)} {asked or ""}')
 
     only_bursts = '--bursts' in sys.argv
+    for title, words, times in [(k, v, 1) for k, v in HARD.items() if not only_bursts] + [('6,000 letters and emoji', ' \u00e6"\n\U0001f600x' * 100, 10)][:not only_bursts]:
+        one = job('Shortwire Test Echo', {'command': 'echo', 'text': words, 'times': times})
+        got, _, _ = simulate.run(phone, server, one, 40)
+        good = got == {'ok': True, 'answer': words * times}
+        report(good, f'comes back unchanged: {title}', '' if good else json.dumps(got)[:300])
     for gap in [0, 0, 0, 0, .05, .1, .2] if only_bursts else BURSTS:
         mark = f'burst {gap} {time.time():.0f}'
         one = job('Shortwire Test Counts', {'mark': mark})

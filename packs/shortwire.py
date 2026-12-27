@@ -85,18 +85,25 @@ def _handle(s, job):
             _check(s, job, name)
             s.section = 'run'
             with s.if_(var('problem'), 'is not', 'none') as refused:
-                s.set('answer', _failure(s, var('problem')))
+                _fail(s, var('problem'))
                 refused.otherwise()
                 _run(s, job, name)
             genuine.otherwise()
             # Remembered for this run only, or a stranger could fill the memory with junk.
             s.set('forged', s.text(var('forged'), '\n', ident))
-            s.set('answer', _failure(s, 'Wrong signature: the phone and the computer have different keys. Run "shortwire setup" and add Shortwire to the phone again.'))
+            _fail(s, 'Wrong signature: the phone and the computer have different keys. Run "shortwire setup" and add Shortwire to the phone again.')
         s.section = 'answer'
-        full = s.do('setvalueforkey', 'Dictionary', WFDictionary=var('answer'), WFDictionaryKey='id', WFDictionaryValue=text(ident))
-        s.do('downloadurl', 'Contents of URL', WFURL=text(var('setup').key('answers')), WFHTTPMethod='POST', ShowHeaders=True,
-             WFHTTPHeaders=_headers(), WFHTTPBodyType='File', WFRequestVariable=s.text(full))
-        s.set('idle', s.do('number', 'Number', WFNumberActionNumber=0))
+        _answer(s, ident, key)
+
+
+def _answer(s, ident, key):
+    """Post what the variable `body` holds. The signature is over its exact characters, so nothing may rewrite it here."""
+    body = s.text(var('body'))
+    sig = s.do('hash', 'Hash', WFInput=s.text(key, '\n', ident, '\nanswer\n', body, '\n', key), WFHashType='SHA256')
+    full = s.do('dictionary', 'Dictionary', WFItems=dictionary({'v': number(1), 'id': ident, 'body': body, 'sig': sig}))
+    s.do('downloadurl', 'Contents of URL', WFURL=text(var('setup').key('answers')), WFHTTPMethod='POST', ShowHeaders=True,
+         WFHTTPHeaders=_headers(), WFHTTPBodyType='File', WFRequestVariable=s.text(full))
+    s.set('idle', s.do('number', 'Number', WFNumberActionNumber=0))
 
 
 def _check(s, job, name):
@@ -118,10 +125,10 @@ def _check(s, job, name):
 def _run(s, job, name):
     made = s.text(s.do('runworkflow', 'Shortcut Result', WFWorkflowName=text(name), WFInput=s.text(job.key('args'))))
     with s.if_(made, 'contains', '"ok"') as answered:
-        s.set('answer', s.do('detect.dictionary', 'Dictionary', WFInput=made))
+        s.set('body', made)
         answered.otherwise()
-        s.set('answer', _failure(s, text(name, ' ended without an answer. Its pack may be older than the command.')))
+        _fail(s, text(name, ' ended without an answer. Its pack may be older than the command.'))
 
 
-def _failure(s, why):
-    return s.do('dictionary', 'Dictionary', WFItems=dictionary({'v': number(1), 'ok': False, 'error': why}))
+def _fail(s, why):
+    s.set('body', s.text(s.do('dictionary', 'Dictionary', WFItems=dictionary({'ok': False, 'error': why}))))

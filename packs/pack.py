@@ -1,5 +1,5 @@
 """A pack: one Shortcut that holds several commands. The job's arguments say which one with "command"."""
-from shortcut import INPUT, NUMBER, TEXT, Shortcut, dictionary, number, rows, text, var
+from shortcut import INPUT, NUMBER, TEXT, Shortcut, dictionary, rows, text, var
 
 IS, CONTAINS, BETWEEN = 4, 99, 1003         # operators in the filter of a Find action
 WHEN = '2026-12-31 18:00'
@@ -100,7 +100,7 @@ class Pack(Shortcut):
     # Answers. Each ends the pack. They are JSON text, because a Shortcut hands text over unchanged.
 
     def _answer(self, **fields):
-        self.output(self.do('dictionary', 'Dictionary', WFItems=dictionary({'v': number(1), **fields})))
+        self.output(self.do('dictionary', 'Dictionary', WFItems=dictionary(fields)))
 
     def give(self, *parts):
         self._answer(ok=True, answer=text(*parts))
@@ -114,7 +114,7 @@ class Pack(Shortcut):
         with repeat as item:
             self.text(self.do('dictionary', 'Dictionary', WFItems=dictionary(fields(item))))
         joined = self.do('text.combine', 'Combined Text', text=repeat.results, WFTextSeparator='Custom', WFTextCustomSeparator=',')
-        self.output('{"v":1,"ok":true,"answer":[', joined, ']}')
+        self.output('{"ok":true,"answer":[', joined, ']}')
 
     def fail(self, *why):
         self._answer(ok=False, error=text(*why))
