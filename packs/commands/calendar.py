@@ -10,6 +10,10 @@ def make(only):
         return {'title': e.prop('Title'), 'start': e.prop('Start Date').iso(), 'end': e.prop('End Date').iso(), 'calendar': e.prop('Calendar'),
                 'place': e.prop('Location'), 'notes': e.prop('Notes')}
 
+    @p.when_tapped
+    def _():
+        p.do('getupcomingevents', 'Upcoming Events', WFGetUpcomingItemCount=1, WFDateSpecifier='Any Day')
+
     @p.command('events', 'read', 'The next calendar events.', LIMIT)
     def _():
         p.give_list(p.do('getupcomingevents', 'Upcoming Events', WFGetUpcomingItemCount=p.number_or('limit', 10), WFDateSpecifier='Any Day'), row)

@@ -22,7 +22,6 @@ def make(only):
                 p.do('appearance', operation='set', style=style)
         with p.if_(p.arg('style'), 'is', 'toggle'):
             p.do('appearance', operation='toggle')
-        p.give(p.detail('Current Appearance'))
 
     p.switch('night-shift', 'Night Shift.', p.setting('nightshift.set'))
     p.switch('true-tone', 'True Tone.', p.setting('truetone.set'))

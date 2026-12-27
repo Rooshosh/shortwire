@@ -9,6 +9,10 @@ TO = arg('to', 'string', 'address or name of a place')
 def make(only):
     p = Pack('places', 'Places', 'Location, weather and travel time', only)
 
+    @p.when_tapped
+    def _():
+        p.do('getcurrentlocation', 'Current Location', Accuracy='HundredMeters')
+
     def near(query, order='Relevance'):
         return p.do('searchlocalbusinesses', 'Places', WFSearchQuery=text(p.arg(query)), WFInput=p.do('getcurrentlocation', 'Current Location', Accuracy='HundredMeters'),
                     WFSearchSortOrder=order)

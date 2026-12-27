@@ -9,6 +9,10 @@ def make(only):
     def row(r):
         return {'title': r.prop('Title'), 'due': r.prop('Due Date').iso(), 'list': r.prop('List'), 'notes': r.prop('Notes'), 'done': truth(r.prop('Is Completed'))}
 
+    @p.when_tapped
+    def _():
+        p.find('filter.reminders', ('Is Completed', IS, False), limit=1)
+
     @p.command('reminders', 'read', 'Open reminders, the first due first.', LIMIT)
     def _():
         p.give_list(p.find('filter.reminders', ('Is Completed', IS, False), limit=p.number_or('limit', 10), sort='Due Date'), row)

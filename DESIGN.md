@@ -37,6 +37,12 @@ its first look. So Shortwire looks at about 1, 2, 4, 7 and 11 s, and starts over
 - **A failed action ends the run and shows a notification, and no answer comes.** Nothing in a Shortcut can catch it. A pack therefore checks what it can first.
 - **Every wake-up starts a run of its own, also while another is going.** With two wake-ups close together one job ran twice. Now each run writes down a number, waits a
   second and stops as soon as another number is there: only the newest run takes jobs. It adds a second to the first command, and none to those that follow within the 12 s.
+- **After a run iOS waits about 7 s before it starts the next**, also for a notification that came during the run. Seen in the simulator. A job that comes while a run is still
+  looking is taken by that run.
+- **A quiet notification starts the automation too**: low priority, which the ntfy app makes "passive", and with a fixed `Sequence-ID`, which ntfy makes the collapse id, so
+  each replaces the one before. Seen in the simulator, not yet with Apple's push. ntfy's delete and clear do nothing on an iPhone: the app ignores them.
+- **iOS asks whether the Shortcuts app may use the location only while that app is open.** Started by a notification the command hung for 129 s, failed, and every wake-up waited behind
+  it. So a pack that needs such a permission asks for it when a person taps it, and tapping it once is a step of the installation.
 - **After failed runs in a row iOS holds the automation back**, first for seconds, then up to about two minutes. Wake-ups in that time do nothing. Seen in the simulator.
 - **So a job without an answer may still run, as long as it is not older than 120 s.** The computer has to say so, and not that nothing happened.
 - **Each job is remembered as soon as its signature is good**, before it runs. Several wake-ups run it once, and one that failed is not tried again.

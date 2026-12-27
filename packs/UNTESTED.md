@@ -68,6 +68,9 @@ AirPods or phone line, and refuses some settings. To try them on a phone:
 
 - The whole way with the real ntfy app, from a locked phone in a pocket. The stand-in in the simulator received its notifications from the Mac.
 - Adding the signed files: what iOS shows, and whether the automation arrives switched off as it did here.
+- **With Apple's real push:** that a quiet ("passive") notification starts the automation, that one which replaces the one before starts it again, and how long
+  each takes, also with Lock Screen and Banners off.
+- What iOS asks when Shortwire Places, Reminders and Calendar are tapped once.
 - What iOS asks for Shortwire itself. The simulator asked nothing.
 - A locked phone. The simulator has no passcode and always says it is unlocked. `app.open`, `url.open`, `home-screen` and `directions` should
   answer that the phone is locked.

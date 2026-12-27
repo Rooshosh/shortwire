@@ -34,6 +34,15 @@ class Pack(Shortcut):
             return write
         return add
 
+    def when_tapped(self, write):
+        """A decorator for what happens when a person taps the pack in Shortcuts, so without a command. iOS asks some questions,
+        such as the one about location, only then. Started by a notification it asks nothing, and the run hangs for two minutes."""
+        self.section = 'tapped'
+        with self.if_(self.arg('command'), 'has no value'):
+            write()
+            self.do('exit')
+        self.section = ''
+
     # Arguments, inside a command
 
     def arg(self, name):

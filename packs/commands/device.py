@@ -20,7 +20,8 @@ def make(only):
         p.give_fields(
             battery=number(battery('Battery Level')), charging=truth(battery('Is Charging')), locked=truth(p.detail('Device Is Locked')),
             brightness=number(p.percent(p.detail('Current Brightness'))), volume=number(p.percent(p.detail('Current Volume'))),
-            appearance=p.detail('Current Appearance'), focus=p.do('dnd.getfocus', 'Focus'), app=p.do('getcurrentapp', 'Current App'),
+            # Not light or dark mode: started by a notification, Shortcuts said "Light Mode" on a dark phone.
+            focus=p.do('dnd.getfocus', 'Focus'), app=p.do('getcurrentapp', 'Current App'),
             playing=p.do('getcurrentsong', 'Current Song', Subject='Current Song'),
             orientation=p.intent(SHORTCUTS, 'GetOrientationAction', 'Orientation'))
 
