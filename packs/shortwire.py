@@ -10,7 +10,8 @@ NAME = 'Shortwire'
 NTFY = {'BundleIdentifier': 'io.heckel.ntfy', 'Name': 'ntfy', 'TeamIdentifier': 'YXQ4AMS4B4'}
 WAKE_TITLE = 'shortwire'
 CLOCK_SLACK = 120       # seconds a job's time may be off
-LOOKS = 5               # looks without a job before it stops, each a second further apart: 10 s of waiting in all
+LOOKS = 5               # looks without a job before it stops, at about 0, 1, 3, 6 and 10 s. More would use up what ntfy.sh
+                        # allows; and ntfy.sh hands out a job only 1.3 s after it was sent, so the first look often finds nothing
 KEPT = 3700             # characters of ids remembered, a hundred of them, so a job that comes twice runs once
 SEEN = 'shortwire-seen'
 QUESTION = 'Paste the setup line that "shortwire setup" shows on your computer. It starts with { and ends with }.'
@@ -48,26 +49,28 @@ def _headers():
 
 
 def _handle(s, job):
-    """Run one job, unless it has been run before."""
+    """Run one job, unless it has been seen before."""
     s.section = 'check'
     ident = s.text(job.key('id'))
     seen = s.text(s.do('getstoredcontent', 'Stored Content', WFStoredContentKey=SEEN))
-    with s.if_(s.text(seen, '\n', var('refused')), 'does not contain', ident):
-        name = s.text(job.key('run'))
-        _check(s, job, ident, name)
-        s.section = 'run'
-        with s.if_(var('problem'), 'is not', 'none') as refused:
-            s.set('refused', s.text(var('refused'), '\n', ident))      # not stored: anyone can fill that with junk
-            s.set('answer', _failure(s, var('problem')))
-            refused.otherwise()
-            # Remembered before it runs: if the run dies halfway, the next wake-up must not do the same thing again.
+    with s.if_(s.text(seen, '\n', var('forged')), 'does not contain', ident):
+        name, key = s.text(job.key('run')), var('setup').key('key')
+        signed = s.text(key, '\n', ident, '\n', job.key('t'), '\n', name, '\n', job.key('args'), '\n', key)
+        with s.if_(s.do('hash', 'Hash', WFInput=signed, WFHashType='SHA256'), 'is', text(job.key('sig'))) as genuine:
+            # Remembered before anything else: if the run dies halfway, the next wake-up must not do the same thing again,
+            # and a job refused for its time must not run once that time has come.
             newest = s.do('text.match', 'Matches', text=text(ident, '\n', seen), WFMatchTextPattern=r'\A[\s\S]{1,%d}' % KEPT)
             s.do('setstoredcontent', WFStoredContentKey=SEEN, WFInput=text(newest))
-            made = s.text(s.do('runworkflow', 'Shortcut Result', WFWorkflowName=text(name), WFInput=s.text(job.key('args'))))
-            with s.if_(made, 'contains', '"ok"') as answered:
-                s.set('answer', s.do('detect.dictionary', 'Dictionary', WFInput=made))
-                answered.otherwise()
-                s.set('answer', _failure(s, text(name, ' ended without an answer. Its pack may be older than the command.')))
+            _check(s, job, name)
+            s.section = 'run'
+            with s.if_(var('problem'), 'is not', 'none') as refused:
+                s.set('answer', _failure(s, var('problem')))
+                refused.otherwise()
+                _run(s, job, name)
+            genuine.otherwise()
+            # Remembered for this run only, or a stranger could fill the memory with junk.
+            s.set('forged', s.text(var('forged'), '\n', ident))
+            s.set('answer', _failure(s, 'Wrong signature: the phone and the computer have different keys. Run "shortwire setup" and add Shortwire to the phone again.'))
         s.section = 'answer'
         full = s.do('setvalueforkey', 'Dictionary', WFDictionary=var('answer'), WFDictionaryKey='id', WFDictionaryValue=text(ident))
         s.do('downloadurl', 'Contents of URL', WFURL=text(var('setup').key('answers')), WFHTTPMethod='POST', ShowHeaders=True,
@@ -75,12 +78,8 @@ def _handle(s, job):
         s.set('idle', s.do('number', 'Number', WFNumberActionNumber=0))
 
 
-def _failure(s, why):
-    return s.do('dictionary', 'Dictionary', WFItems=dictionary({'v': number(1), 'ok': False, 'error': why}))
-
-
-def _check(s, job, ident, name):
-    """Leave "none" or what is wrong in the variable `problem`. The last check wins, so the signature comes last."""
+def _check(s, job, name):
+    """Leave "none" or what is wrong in the variable `problem`."""
     s.set('problem', s.text('none'))
     with s.if_(var('installed'), 'does not contain', text('\n', name, '\n')):
         s.set('problem', s.text(name, ' is not on this phone. Add that pack first.'))
@@ -93,7 +92,15 @@ def _check(s, job, ident, name):
     for condition, limit in ('>', CLOCK_SLACK), ('<', -CLOCK_SLACK):
         with s.if_(age, condition, limit):
             s.set('problem', s.text('By the clock of this phone the job is ', age, ' seconds old. Set both clocks to automatic time.'))
-    key = var('setup').key('key')
-    signed = s.text(key, '\n', ident, '\n', job.key('t'), '\n', name, '\n', job.key('args'), '\n', key)
-    with s.if_(s.do('hash', 'Hash', WFInput=signed, WFHashType='SHA256'), 'is not', text(job.key('sig'))):
-        s.set('problem', s.text('Wrong signature: the phone and the computer have different keys. Run "shortwire setup" and add Shortwire to the phone again.'))
+
+
+def _run(s, job, name):
+    made = s.text(s.do('runworkflow', 'Shortcut Result', WFWorkflowName=text(name), WFInput=s.text(job.key('args'))))
+    with s.if_(made, 'contains', '"ok"') as answered:
+        s.set('answer', s.do('detect.dictionary', 'Dictionary', WFInput=made))
+        answered.otherwise()
+        s.set('answer', _failure(s, text(name, ' ended without an answer. Its pack may be older than the command.')))
+
+
+def _failure(s, why):
+    return s.do('dictionary', 'Dictionary', WFItems=dictionary({'v': number(1), 'ok': False, 'error': why}))

@@ -18,6 +18,7 @@ import re
 import shlex
 import shutil
 import subprocess
+import sys
 import tempfile
 import threading
 import time
@@ -41,7 +42,7 @@ class Relay(http.server.BaseHTTPRequestHandler):
 
     def do_POST(self):
         body = self.rfile.read(int(self.headers.get('content-length') or 0)).decode()
-        self.topics.setdefault(self.path[1:], []).append({'event': 'message', 'topic': self.path[1:], 'message': body})
+        self.topics.setdefault(self.path[1:], []).append({'time': int(time.time()), 'event': 'message', 'topic': self.path[1:], 'message': body})
         self._reply('{}', 'application/json')
 
     def do_GET(self):
@@ -155,48 +156,64 @@ def job(run, args, key=KEY, age=0):
     return {'v': 1, 'id': ident, 't': t, 'run': run, 'args': args, 'sig': sig}
 
 
-def answer(server, ident):
-    page = urllib.request.urlopen(f'{server}/{BASE}-answers/json?poll=1&since=2m').read().decode()
-    for line in page.splitlines():
-        message = json.loads(line).get('message', '')
-        if ident in message:
-            return json.loads(message)
-    return None
+def messages(server, topic, since):
+    page = urllib.request.urlopen(f'{server}/{BASE}-{topic}/json?poll=1&since={since}').read().decode()
+    return [json.loads(line).get('message', '') for line in page.splitlines()]
 
 
-def run(phone, server, sent, wait=25):
-    """Send one job and wait for the answer: (answer or None, seconds, what iOS asked)."""
-    start, asked, got = time.time(), [], None
-    post(f'{server}/{BASE}-jobs', json.dumps(sent))
-    phone.notify()
-    while not got and time.time() - start < wait + 5 * len(asked):
+def answers(server, ident):
+    return [json.loads(m) for m in messages(server, 'answers', int(time.time()) - 600) if ident in m]
+
+
+def wait(phone, server, ident, seconds):
+    """Wait for the answer to a job: (answer or None, seconds, what iOS asked)."""
+    start, asked = time.time(), []
+    while time.time() - start < seconds + 5 * len(asked):
         time.sleep(.3)
-        got = answer(server, sent['id'])
-        question = None if got or time.time() - start < 2 else phone.say_yes()
+        got = answers(server, ident)
+        if got:
+            return got[0], time.time() - start, asked
+        question = phone.say_yes() if time.time() - start > 2 else None
         if question:
             asked.append(question)
-    return got, time.time() - start, asked
+    return None, time.time() - start, asked
+
+
+def run(phone, server, sent, seconds=20):
+    post(f'{server}/{BASE}-jobs', json.dumps(sent))
+    phone.notify()
+    return wait(phone, server, sent['id'], seconds)
 
 
 def setup_line(server):
     return json.dumps({'v': 1, 'jobs': f'{server}/{BASE}-jobs/raw?poll=1&since=2m', 'answers': f'{server}/{BASE}-answers', 'key': KEY})
 
 
+def address():
+    """--ntfy URL on the command line uses a real server."""
+    return sys.argv[sys.argv.index('--ntfy') + 1].rstrip('/') if '--ntfy' in sys.argv else f'http://127.0.0.1:{PORT}'
+
+
+def start(packs):
+    """Bring up the server and the simulator with these packs."""
+    server = address()
+    if '--ntfy' not in sys.argv:
+        threading.Thread(target=http.server.ThreadingHTTPServer(('127.0.0.1', PORT), Relay).serve_forever, daemon=True).start()
+    phone = Phone()
+    phone.install([shortwire.dispatcher(setup_line(server)), *packs])
+    return server, phone
+
+
 def main():
     options = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     options.add_argument('commands', nargs='+')
-    options.add_argument('--ntfy', default='')
+    options.add_argument('--ntfy')
     options.add_argument('--untested', action='store_true', help='also build what has not been tested yet')
     options.add_argument('--record', action='store_true')
     given = options.parse_args()
-    server = given.ntfy.rstrip('/')
-    if not server:
-        relay = http.server.ThreadingHTTPServer(('127.0.0.1', PORT), Relay)
-        threading.Thread(target=relay.serve_forever, daemon=True).start()
-        server = f'http://127.0.0.1:{PORT}'
-    phone, packs = Phone(), build.packs(untested=given.untested)
+    packs = build.packs(untested=given.untested)
     where = {c['name']: p.name for p in packs for c in p.commands}
-    phone.install([shortwire.dispatcher(setup_line(server)), *packs])
+    server, phone = start(packs)
     good = []
     for line in given.commands:
         name, *pairs = shlex.split(line)

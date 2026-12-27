@@ -1,0 +1,154 @@
+"""Tests for the generator. They need no Mac: python3 -m unittest discover packs"""
+import json
+import plistlib
+from pathlib import Path
+import re
+import sys
+import unittest
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import build  # noqa: E402
+import shortwire  # noqa: E402
+from shortcut import Shortcut, dictionary, number, text, truth, var  # noqa: E402
+
+EVERYTHING = [shortwire.dispatcher(), *build.packs(untested=True)]
+
+
+def parameters(shortcut):
+    return [a['WFWorkflowActionParameters'] for a in shortcut.actions]
+
+
+def references(value):
+    """Every UUID and variable name that a parameter points at."""
+    if isinstance(value, dict):
+        for key in 'OutputUUID', 'VariableName':
+            if key in value:
+                yield key, value[key]
+        for inner in value.values():
+            yield from references(inner)
+    elif isinstance(value, list):
+        for inner in value:
+            yield from references(inner)
+
+
+class Generated(unittest.TestCase):
+    def test_same_source_gives_the_same_bytes(self):
+        for first, second in zip(EVERYTHING, [shortwire.dispatcher(), *build.packs(untested=True)]):
+            self.assertEqual(first.file(), second.file(), first.name)
+
+    def test_files_can_be_read_back(self):
+        for s in EVERYTHING:
+            self.assertEqual(plistlib.loads(s.file())['WFWorkflowActions'], s.actions)
+
+    def test_every_action_has_its_own_id(self):
+        for s in EVERYTHING:
+            ids = [p['UUID'] for p in parameters(s)]
+            self.assertEqual(len(ids), len(set(ids)), s.name)
+
+    def test_blocks_open_and_close_in_order(self):
+        for s in EVERYTHING:
+            open_ = []
+            for p in parameters(s):
+                mode = p.get('WFControlFlowMode')
+                if mode == 0:
+                    open_.append(p['GroupingIdentifier'])
+                elif mode is not None:
+                    self.assertEqual(open_[-1], p['GroupingIdentifier'], s.name)
+                    if mode == 2:
+                        open_.pop()
+            self.assertEqual(open_, [], s.name)
+
+    def test_everything_used_was_made_earlier(self):
+        for s in EVERYTHING:
+            made, depth = set(), 0
+            for p in parameters(s):
+                for kind, name in references({k: v for k, v in p.items() if k != 'WFVariableName'}):
+                    if name.startswith('Repeat'):
+                        self.assertEqual(name.split()[-1] if name[-1].isdigit() else '1', str(depth), f'{s.name}: {name}')
+                    elif not (s.name == 'Shortwire' and name == 'forged'):      # empty until there is one
+                        self.assertIn(name, made, f'{s.name}: {kind}')
+                if 'WFRepeatCount' in p or 'WFControlFlowMode' in p and 'WFCondition' not in p and p['WFControlFlowMode'] == 0:
+                    depth += 1
+                if p.get('WFControlFlowMode') == 2 and p['GroupingIdentifier'] in self.repeats(s):
+                    depth -= 1
+                made.update({p['UUID'], p.get('WFVariableName')})
+
+    @staticmethod
+    def repeats(s):
+        return {a['WFWorkflowActionParameters']['GroupingIdentifier'] for a in s.actions if '.repeat.' in a['WFWorkflowActionIdentifier']}
+
+    def test_an_edit_in_one_command_leaves_the_ids_of_others_alone(self):
+        def ids(names):
+            pack = build.device.make(lambda name: name in names)
+            return {p['UUID'] for p in parameters(pack)}
+        self.assertLess(ids(['state']), ids(['battery', 'state']))
+
+
+class Shape(unittest.TestCase):
+    def test_variables_in_text_are_counted_as_apple_does(self):
+        made = text('\U0001f600', var('a'), ' and ', var('b'))['Value']
+        self.assertEqual(sorted(made['attachmentsByRange']), ['{2, 1}', '{8, 1}'])
+
+    def test_kinds_in_a_dictionary(self):
+        items = dictionary({'a': 'x', 'n': number(1), 'b': True, 'r': truth(var('v')), 'd': {'k': 'x'}})['Value']['WFDictionaryFieldValueItems']
+        self.assertEqual([i['WFItemType'] for i in items], [0, 3, 4, 4, 1])
+
+    def test_repeat_in_a_repeat(self):
+        s = Shortcut('x')
+        with s.times(2) as outer:
+            with s.each(var('list')) as inner:
+                pass
+        self.assertEqual([outer.source['VariableName'], inner.source['VariableName']], ['Repeat Index', 'Repeat Item 2'])
+
+
+class Shortwire(unittest.TestCase):
+    def test_asks_for_the_setup_line_and_holds_none(self):
+        s = shortwire.dispatcher()
+        [question] = s.questions
+        asked = s.actions[question['ActionIndex']]
+        self.assertEqual((asked['WFWorkflowActionIdentifier'], asked['WFWorkflowActionParameters']['WFTextActionText']), ('is.workflow.actions.gettext', ''))
+
+    def test_starts_from_ntfy_only(self):
+        [automation] = shortwire.dispatcher().automations
+        self.assertEqual(automation['WFTriggerSerializedParameters']['SelectedApps']['BundleIdentifier'], 'io.heckel.ntfy')
+
+    def test_remembers_the_job_before_running_it(self):
+        order = [a['WFWorkflowActionIdentifier'].split('.')[-1] for a in shortwire.dispatcher().actions]
+        self.assertLess(order.index('hash'), order.index('setstoredcontent'))
+        self.assertLess(order.index('setstoredcontent'), order.index('runworkflow'))
+
+
+class Catalog(unittest.TestCase):
+    def test_is_up_to_date(self):
+        self.assertEqual(json.loads(build.CATALOG.read_text()), json.loads(json.dumps(build.catalog())), 'run packs/build.py')
+
+    def test_every_command_has_been_tested(self):
+        for command in build.catalog()['commands']:
+            self.assertTrue(command['tested'], command['name'])
+
+    def test_nothing_in_tested_json_is_unknown(self):
+        self.assertLessEqual(set(build.tested()), {c['name'] for p in build.packs(untested=True) for c in p.commands})
+
+    def test_untested_commands_are_listed(self):
+        listed = set(re.findall(r'^- `([a-z.-]+)`', (build.HERE / 'UNTESTED.md').read_text(), re.M))
+        left = {c['name'] for p in build.packs(untested=True) for c in p.commands} - set(build.tested())
+        self.assertEqual(listed, left)
+
+    def test_names_and_arguments(self):
+        commands = [c for p in build.packs(untested=True) for c in p.commands]
+        self.assertEqual(len(commands), len({c['name'] for c in commands}))
+        for command in commands:
+            self.assertIn(command['kind'], ('read', 'change'))
+            for argument in command['args']:
+                self.assertIn(argument['type'], ('string', 'number', 'boolean'))
+                self.assertNotEqual(argument['name'], 'command')
+
+    def test_nothing_sends_calls_deletes_or_pays(self):
+        for s in EVERYTHING:
+            for action in s.actions:
+                self.assertNotRegex(action['WFWorkflowActionIdentifier'].lower(), r'message|mail|call|delete|remove|pay|wallet|health|workout')
+
+
+if __name__ == '__main__':
+    unittest.main()

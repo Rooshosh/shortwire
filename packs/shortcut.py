@@ -33,6 +33,10 @@ class Ref:
         """A property such as Title. Properties that belong to an app also need the app's own name for them."""
         return self._then('Property', PropertyName=name, **({'PropertyUserInfo': app_property} if app_property else {}))
 
+    def iso(self):
+        """A date as 2026-12-31T18:00:00+01:00, whatever the language and region of the phone."""
+        return self._then('DateFormat', WFDateFormatStyle='ISO 8601', WFISO8601IncludeTime=True)
+
     def token(self):
         return {**self.source, **({'Aggrandizements': list(self.steps)} if self.steps else {})}
 
@@ -71,15 +75,18 @@ def _token_string(value):
 
 
 def dictionary(values):
-    """A dictionary as the Dictionary action stores it. A Python bool stays true or false; a Ref to a number
-    goes in with `number(ref)`; everything else is text."""
+    """A dictionary as the Dictionary action stores it. A Python bool stays true or false; a Ref to a number or to
+    a yes/no goes in with `number(ref)` or `truth(ref)`; everything else is text."""
     items = []
     for key, value in values.items():
         kind = 0
         if isinstance(value, bool):
-            kind, value = 4, {'Value': value, 'WFSerializationType': 'WFNumberSubstitutableState'}
-        elif isinstance(value, _Number):
-            kind, value = 3, _token_string(value.ref)
+            value = _As(4, value)
+        if isinstance(value, _As) and value.kind == 4:
+            held = value.value.attachment() if isinstance(value.value, Ref) else value.value
+            kind, value = 4, {'Value': held, 'WFSerializationType': 'WFNumberSubstitutableState'}
+        elif isinstance(value, _As):
+            kind, value = value.kind, _token_string(value.value)
         elif isinstance(value, dict) and 'WFSerializationType' not in value:
             kind, value = 1, {'Value': dictionary(value), 'WFSerializationType': 'WFDictionaryFieldValue'}
         else:
@@ -88,13 +95,17 @@ def dictionary(values):
     return {'Value': {'WFDictionaryFieldValueItems': items}, 'WFSerializationType': 'WFDictionaryFieldValue'}
 
 
-class _Number:
-    def __init__(self, ref):
-        self.ref = ref
+class _As:
+    def __init__(self, kind, value):
+        self.kind, self.value = kind, value
 
 
-def number(ref):
-    return _Number(ref)
+def number(value):
+    return _As(3, value)
+
+
+def truth(value):
+    return _As(4, value)
 
 
 def quantity(ref, unit):
@@ -121,7 +132,7 @@ class Shortcut:
         self._seen[place] = self._seen.get(place, 0) + 1
         return str(uuid.uuid5(NAMESPACE, f'{self.name}/{self.section}/{kind}/{self._seen[place]}')).upper()
 
-    def do(self, action, _output='Result', **parameters):
+    def do(self, action, _output='Result', /, **parameters):
         """Add an action. Parameters that are None are left out. Returns a Ref to what the action makes."""
         identity = self._identity(action)
         if not action.startswith(('com.', 'is.workflow.')):
@@ -130,7 +141,7 @@ class Shortcut:
         self.actions.append({'WFWorkflowActionIdentifier': action, 'WFWorkflowActionParameters': {'UUID': identity, **given}})
         return Ref({'Type': 'ActionOutput', 'OutputUUID': identity, 'OutputName': _output})
 
-    def intent(self, app, name, _output='Result', _action=None, _title=None, **parameters):
+    def intent(self, app, name, _output='Result', /, _action=None, _title=None, **parameters):
         """An action that belongs to one of Apple's apps. Without ShowWhenRun=False its result box waits for a tap."""
         return self.do(_action or f'{app}.{name}', _output, AppIntentDescriptor={
             'TeamIdentifier': '0000000000', 'BundleIdentifier': app, 'Name': _title or app.split('.')[-1], 'AppIntentIdentifier': name},
