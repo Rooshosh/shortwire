@@ -47,3 +47,23 @@ test('setup writes a private config and MCP answers the basic conversation', asy
   const setup = spawn(process.execPath, ['dist/cli.js', 'setup', '--ntfy', 'http://localhost:1234'], { cwd: process.cwd(), env: { ...process.env, SHORTWIRE_CONFIG: path } }); let out = ''; setup.stdout.on('data', x => out += x); assert.equal((await new Promise(resolve => setup.on('exit', code => resolve(code)))), 0); assert.match(out, /Base topic:/); assert.match(out, /Key:/); assert.equal((await stat(path)).mode & 0o777, 0o600);
   const mcp = spawn(process.execPath, ['dist/cli.js', 'mcp'], { cwd: process.cwd(), env: { ...process.env, SHORTWIRE_CONFIG: path } }); let text = ''; mcp.stdout.on('data', x => text += x); mcp.stdin.write(JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2024-11-05' } }) + '\n'); mcp.stdin.write(JSON.stringify({ jsonrpc: '2.0', id: 2, method: 'tools/list', params: {} }) + '\n'); await new Promise(resolve => setTimeout(resolve, 100)); mcp.kill('SIGINT'); assert.match(text, /"id":1/); assert.match(text, /list_commands/);
 });
+
+test('timeouts and phone clock errors are failures', async () => {
+  let mode = 'empty';
+  const server = createServer(async (req, res) => {
+    if (req.method === 'POST') { await new Promise(resolve => { req.resume(); req.on('end', resolve); }); res.writeHead(200); res.end(); return; }
+    res.setHeader('content-type', 'application/json'); res.end(mode === 'clock' ? JSON.stringify({ message: JSON.stringify({ id: 'wrong' , ok: false, error: 'clock skew' }) }) : '');
+  });
+  const port = await listen(server); const config = { base: 'sw-test', key, ntfy: `http://127.0.0.1:${port}` };
+  await assert.rejects(() => runJob(config, makeJob(key, 'Shortwire Audio', '{}'), 0.2), /Timed out waiting/);
+  mode = 'clock'; const job = makeJob(key, 'Shortwire Audio', '{}');
+  const clockServer = createServer(async (req, res) => { if (req.method === 'POST') { req.resume(); res.writeHead(200); res.end(); } else { res.end(JSON.stringify({ message: JSON.stringify({ id: job.id, ok: false, error: 'phone clock differs' }) })); } });
+  const clockPort = await listen(clockServer); await assert.rejects(() => runJob({ ...config, ntfy: `http://127.0.0.1:${clockPort}` }, job, 1), /clocks differ/);
+  await close(server); await close(clockServer);
+});
+
+test('own relay rejects oversized requests', async () => {
+  const server = serveRelay(key, '127.0.0.1', 0); await new Promise(resolve => setTimeout(resolve, 20)); const port = server.address().port;
+  const response = await fetch(`http://127.0.0.1:${port}/jobs`, { method: 'POST', headers: { 'X-Shortwire-Key': key, 'content-type': 'application/json' }, body: JSON.stringify({ id: 'x', sig: 'x', args: 'x'.repeat(70000) }) });
+  assert.equal(response.status, 400); await close(server);
+});
