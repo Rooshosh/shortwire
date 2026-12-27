@@ -1,0 +1,97 @@
+# shortwire
+
+Let your agent use your iPhone, without tapping through its screen.
+
+```console
+$ npx shortwire run travel-time to="Central Station" by=Walking
+$ npx shortwire run reminder.add title="Call the dentist" due="2027-01-04 09:00"
+$ npx shortwire run do-not-disturb state=on until=18:30
+```
+
+Claude Code, Codex or any MCP client runs commands on a real iPhone or iPad through Apple's own Shortcuts. The phone can lie on
+the table with something else on its screen. No jailbreak, no cable, no developer account, no app of ours, and no Mac.
+
+<!-- DRAFT. Before release: the clip, real output and times from a real device, and the links to the signed files. -->
+
+## What it can do
+
+39 commands in eight packs. You choose which packs are on the phone, and an agent can do nothing else.
+
+| Pack | Reads | Changes |
+|---|---|---|
+| **Device** | battery, lock and screen, model, time, IP address | orientation lock |
+| **Display** | | light or dark mode |
+| **Audio** | | say something aloud, play a sound |
+| **Focus** | which Focus is on | Do Not Disturb, also until a time |
+| **Reminders** | open ones, by title, by date, lists | add, move, tick off, open again |
+| **Calendar** | next events, by date, by title | add an event |
+| **Places** | location, weather, places nearby, travel time, distance | show the way in Maps |
+| **Apps** | the open app, clipboard; ask the person a question and get the answer | open an app or a link, notification, clipboard |
+
+`npx shortwire list` shows them all with their arguments. Sending messages, calling, deleting and paying are left out on purpose.
+
+## How it works
+
+1. Your computer signs a job and leaves it on [ntfy](https://ntfy.sh), an open-source notification service.
+2. A quiet ntfy notification starts the Shortcut **Shortwire** on the phone. iOS 27 lets a notification start a Shortcut.
+3. Shortwire checks the signature, runs the right pack and posts a signed answer.
+
+The answer comes from Apple's own actions and not from reading a picture of the screen, so there is no screen to misread.
+
+## Set up
+
+You need an iPhone or iPad with iOS 27 or later, and Node 20.3 or later on the computer.
+
+```sh
+npx shortwire setup     # makes a key and says what to do on the phone
+npx shortwire doctor    # finds the step that does not work
+```
+
+### On the phone
+
+1. Install [ntfy](https://apps.apple.com/app/ntfy/id1625396347), press **Allow** for notifications, and subscribe to the topic that `setup` shows.
+2. Add the Shortcut **Shortwire**. When it asks for the setup line, paste the one from your computer.
+3. **Switch its automation on, since it arrives switched off.** In the Shortcuts app open Shortwire, press the small arrow after "ntfy" and turn on **Automation**.
+4. Add the packs you want. Tap **Places**, **Reminders** and **Calendar** once each, and answer what iOS asks.
+
+[Every step in detail](packs/INSTALL.md), with what iOS asks and what to do if nothing happens.
+
+### In your agent
+
+```sh
+claude mcp add shortwire -- npx -y shortwire mcp
+codex mcp add shortwire -- npx -y shortwire mcp
+```
+
+Other MCP clients: command `npx`, arguments `-y shortwire mcp`. There are three tools: `list_commands`, `read_phone` and `change_phone`. Reading and
+changing are apart so that you can always allow the first and be asked about the second. Agents without MCP can use [the skill](skills/shortwire/SKILL.md):
+`npx skills add Rooshosh/shortwire`.
+
+## Who can see what
+
+- **Whoever runs the ntfy server can read what your agent asks and what the phone answers**, your location and reminders included. They cannot
+  give commands or make up answers, because both are signed with a key that only your computer and phone have.
+- To keep it to yourself, run `npx shortwire serve` on your computer, with an address that the phone reaches, for example through Tailscale. Then ntfy
+  only delivers the notification, which never says what the job is. Or [run your own ntfy](https://docs.ntfy.sh/install/).
+- **An agent can be fooled.** A web page or an email can contain text that tells it to do something with your phone. So have your client ask you before
+  `change_phone`, and add only the packs you want used. `url.open` can open any link, and `location` tells where you are.
+- The setup line is a key to your phone. If somebody has seen it, run `npx shortwire setup --new` and paste the new one.
+
+## Limits
+
+- ntfy.sh allows 250 messages a day, which is about 80 to 125 commands. Your own ntfy server or `shortwire serve` has more room.
+- Opening an app, a link or Maps needs an unlocked phone.
+- Every wake-up leaves one line in Notification Center, replaced each time.
+- An action that fails in a Shortcut ends it without an answer. shortwire then says that the command may have run, and does not guess.
+- Commands far apart take longer than several in a row, because iOS waits a few seconds between runs.
+- **It cannot use an app that has no Shortcuts actions.** For that you need a tool that sees and taps the screen, such as
+  [phonedriver](https://github.com/hridaya423/phonedriver), [agent-iphone](https://github.com/minpeter/agent-iphone) or
+  [esp32-iphone-agent](https://github.com/onehumanbeing/esp32-iphone-agent). They can do more. shortwire needs nothing plugged in and leaves the screen alone.
+
+## Make your own command
+
+A pack is a short Python file that writes a Shortcut: see [packs/](packs/README.md). A command is listed only when it has run, and
+[the catalog](packs/catalog.json) says where. [More commands](packs/UNTESTED.md) are written and wait for somebody to try them on a phone: alarms, timers, notes,
+volume, AirPods. A report that one works, or does not, is very welcome.
+
+[How it is built and why](DESIGN.md). MIT licence.

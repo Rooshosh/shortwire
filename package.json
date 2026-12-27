@@ -1,7 +1,7 @@
 {
   "name": "shortwire",
   "version": "0.1.0",
-  "description": "Let your agent use your iPhone, without the screen: MCP server and CLI over Apple Shortcuts",
+  "description": "Let your agent use your iPhone, without tapping through its screen. MCP server and CLI over Apple Shortcuts",
   "type": "module",
   "engines": {
     "node": ">=20.3"
