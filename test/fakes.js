@@ -1,7 +1,7 @@
 // A stand-in for ntfy and one for the phone. The phone knows only what a person pastes into it: the setup line.
 import { randomBytes } from 'node:crypto';
 import { createServer } from 'node:http';
-import { sign } from '../dist/job.js';
+import { sign, signReply } from '../dist/job.js';
 
 export const listen = server => new Promise(resolve => server.listen(0, '127.0.0.1', () => resolve(`http://127.0.0.1:${server.address().port}`)));
 
@@ -63,7 +63,10 @@ export function fakePhone(line, commands) {
   const headers = { 'X-Shortwire-Key': setup.relay_key ?? '' };
   const seen = new Set();
   const phone = { ran: [], refused: [] };
-  const post = body => fetch(setup.answers, { method: 'POST', headers, body: JSON.stringify(body) });
+  const post = ({ id, ...answer }) => {
+    const reply = { id, body: JSON.stringify(answer) };
+    return fetch(setup.answers, { method: 'POST', headers, body: JSON.stringify({ v: 1, ...reply, sig: signReply(setup.key, reply) }) });
+  };
   phone.wake = async () => {
     const response = await fetch(setup.jobs, { headers });
     // Shortcuts reads text only when it is called text; anything else is a file to it.
@@ -76,12 +79,12 @@ export function fakePhone(line, commands) {
       seen.add(job.id);
       if (sign(setup.key, job) !== job.sig) {
         phone.refused.push(job);
-        await post({ v: 1, id: job.id, ok: false, error: 'Wrong signature' });
+        await post({ id: job.id, ok: false, error: 'Wrong signature' });
         continue;
       }
       const { command, ...args } = JSON.parse(job.args);
       phone.ran.push({ shortcut: job.run, command, args });
-      await post({ v: 1, id: job.id, ...(await commands[command](args)) });
+      await post({ id: job.id, ...(await commands[command](args)) });
     }
   };
   return phone;

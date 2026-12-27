@@ -14,16 +14,20 @@ export interface Options {
 }
 
 export class NoAnswer extends Error {
-  constructor(seconds: number) {
+  constructor(seconds: number, forged: boolean) {
     super(
-      `The phone did not answer within ${seconds} seconds. The command may or may not have run. ` +
-        'If this was the first try, run "shortwire doctor". Otherwise check that the phone is online, and look for a question from Shortcuts on its screen.',
+      forged
+        ? 'An answer came, but not with the right signature, so it was not used. The phone and this computer probably have different keys: ' +
+            'run "shortwire setup" and paste the line into Shortwire on the phone again.'
+        : `The phone did not answer within ${seconds} seconds. The command may have run, or may still run within two minutes, so look before you repeat a change. ` +
+            'If this was the first try, run "shortwire doctor". Otherwise check that the phone is online, and look for a question from Shortcuts on its screen.',
     );
   }
 }
 
 export class Phone {
   private lastAnswer = 0;
+  private readonly forged = new Set<string>();
 
   constructor(
     private readonly channel: Channel,
@@ -50,9 +54,10 @@ export class Phone {
       return result;
     } catch (error) {
       signal?.throwIfAborted();
-      throw late.aborted && !this.isOurs(error) ? new NoAnswer(timeout) : error;
+      throw late.aborted && !this.isOurs(error) ? new NoAnswer(timeout, this.forged.has(job.id)) : error;
     } finally {
       done.abort();
+      this.forged.delete(job.id);
     }
   }
 
@@ -63,8 +68,9 @@ export class Phone {
 
   private async wait(id: string, since: number, stop: AbortSignal): Promise<Answer> {
     for await (const text of this.channel.answers(since, stop)) {
-      const answer = readAnswer(text);
-      if (answer?.id === id) return answer;
+      const answer = readAnswer(this.key, id, text);
+      if (answer === 'forged') this.forged.add(id);
+      else if (answer) return answer;
     }
     throw stop.reason;
   }

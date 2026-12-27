@@ -10,7 +10,7 @@ import { relay } from './relay.js';
 import { loadSettings, newSettings, saveSettings, settingsFile, setupLine } from './settings.js';
 import { version } from './version.js';
 
-const HELP = `Let an agent use your iPhone, without the screen.
+const HELP = `Let an agent use your iPhone.
 
   shortwire setup                 make a key and show what to do on the phone
   shortwire doctor                find out which step does not work

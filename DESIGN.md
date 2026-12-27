@@ -1,6 +1,6 @@
 # shortwire: design
 
-**Let your agent use your iPhone, without looking at the screen.** Claude Code, Codex or any MCP client runs commands on a real
+**Let your agent use your iPhone, without tapping through its screen.** Claude Code, Codex or any MCP client runs commands on a real
 iPhone or iPad through Apple's own Shortcuts: set an alarm, switch AirPods to transparency, read the battery, find a reminder, turn on a Focus.
 The phone can be locked in a pocket. No jailbreak, no Mac, no cable, no developer account.
 
@@ -46,7 +46,10 @@ its first look. So Shortwire looks at about 1, 2, 4, 7 and 11 s, and starts over
 Job: `{"v":1,"id":"<uuid>","t":<unix seconds>,"run":"Shortwire Audio","args":"<JSON text, always with \"command\">","sig":"<hex>"}`
 `sig` = SHA-256 hex of the UTF-8 text `key + "\n" + id + "\n" + t + "\n" + run + "\n" + args + "\n" + key`. (Shortcuts has a SHA-256 action and no HMAC; the key on both
 sides avoids length extension.) `args` is signed as the exact text. The phone refuses a wrong `sig`, a `t` more than 120 s away, and an `id` it has just run.
-Answer: `{"v":1,"id":"<same>","ok":true,"answer":<any JSON or text>}` or `{"ok":false,"error":"…"}`. The computer accepts an answer only for an id it is waiting for.
+Answer: `{"v":1,"id":"<same>","body":"<JSON text>","sig":"<hex>"}`, where `body` is `{"ok":true,"answer":<any JSON or text>}` or `{"ok":false,"error":"…"}`, and
+`sig` = SHA-256 hex of `key + "\n" + id + "\n" + "answer" + "\n" + body + "\n" + key`, over the exact text of `body`. Without it, whoever runs the relay could make up what the phone
+said, and an agent would believe it. The computer takes an answer only for an id it is waiting for, and only with the right `sig`. One with a wrong `sig` is passed over, and named if
+nothing better comes in time: it usually means that phone and computer have different keys.
 
 ## Safety is what is installed on the phone
 

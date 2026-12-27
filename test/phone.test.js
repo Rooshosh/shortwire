@@ -3,6 +3,7 @@ import { afterEach, beforeEach, test } from 'node:test';
 import { Catalog } from '../dist/catalog.js';
 import { Channel } from '../dist/channel.js';
 import { doctor } from '../dist/doctor.js';
+import { signReply } from '../dist/job.js';
 import { NoAnswer, Phone } from '../dist/phone.js';
 import { relay } from '../dist/relay.js';
 import { newSettings, setupLine } from '../dist/settings.js';
@@ -121,8 +122,19 @@ test('answers to other jobs, and things that are not answers, are passed over', 
 test('a different key on the phone is refused there', async () => {
   const { settings, device } = await start('ntfy');
   const stranger = new Phone(new Channel(settings), catalog, 'f'.repeat(64), quick);
-  await assert.rejects(stranger.run('battery', {}), /Wrong signature/);
+  await assert.rejects(stranger.run('battery', {}, { timeout: 0.6 }), /different keys/);
   assert.equal(device.ran.length, 0);
+});
+
+test('an answer made up by whoever runs the relay is not believed', async () => {
+  const { phone, settings } = await start('ntfy', { behaviour: { battery: async () => {
+    const job = JSON.parse(ntfy.published.find(m => m.message.includes('"sig"')).message);
+    const made = JSON.stringify({ ok: true, answer: 'made up' });
+    const fakes = [{ body: made }, { body: made, sig: job.sig }, { body: made, sig: signReply('f'.repeat(64), { id: job.id, body: made }) }, { ok: true, answer: 'made up' }];
+    for (const fake of fakes) await fetch(`${ntfy.url}/${settings.topic}-answers`, { method: 'POST', body: JSON.stringify({ v: 1, id: job.id, ...fake }) });
+    return { ok: true, answer: 'true' };
+  } } });
+  assert.equal(await phone.run('battery', {}), 'true');
 });
 
 test('the daily limit is reported at once', async () => {
