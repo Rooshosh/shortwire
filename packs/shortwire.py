@@ -27,7 +27,7 @@ def dispatcher(setup_line=''):
     setup = s.set('setup', s.do('detect.dictionary', 'Dictionary', WFInput=line))
     with s.if_(setup.key('jobs'), 'has no value'):
         s.do('notification', WFNotificationActionTitle='Shortwire is not set up', WFNotificationActionBody=text(
-            'Open its details in the Shortcuts app, then Import Questions, Customise Shortcut, and paste the setup line.'))
+            'Open its details in the Shortcuts app, then Import Questions, Customize Shortcut, and paste the setup line.'))
         s.do('exit')
     s.set('installed', s.text('\n', s.do('getmyworkflows', 'My Shortcuts'), '\n'))
     s.set('idle', s.do('number', 'Number', WFNumberActionNumber=0))

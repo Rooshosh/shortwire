@@ -16,7 +16,7 @@ Seen in an iOS 27.0 simulator. What could not be tried there is marked.
 
 ## Change the setup line later
 
-Open Shortwire in Shortcuts, press the **i** at the bottom, then **Import Questions**, **Customise Shortcut…**, paste the new line, **Done**.
+Open Shortwire in Shortcuts, press the **i** at the bottom, then **Import Questions**, **Customize Shortcut…** ("Customise" in British English), paste the new line, **Done**.
 The automation stays as it was.
 
 ## What iOS asks
@@ -36,8 +36,14 @@ ask for those too: we have not seen it on one yet. While a question waits, the c
 
 Adding a pack again, for example a newer version, brings its questions back.
 
+## What shows on the screen
+
+Commands run without opening anything, but each wake-up is an ordinary ntfy notification, "shortwire", with a banner and a line in Notification Center.
+`notify`, `ask`, `choose`, `app.open`, `url.open`, `home-screen` and `directions` are meant to be seen.
+
 ## If nothing happens
 
 - Is the automation still on? Adding Shortwire again switches it off.
 - "Automation failed" on the phone: a command failed there. After several in a row iOS waits, up to about two minutes, before it starts Shortwire again.
+- After a restart the first command came through about 90 seconds later in the simulator. A phone has to be unlocked once first.
 - "Shortwire is not set up": the setup line is missing. See above.
