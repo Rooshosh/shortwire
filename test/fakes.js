@@ -24,6 +24,8 @@ export async function fakeNtfy() {
       if (ntfy.refuse.length) return reply(429, { code: 42901, http: 429, error: ntfy.refuse.shift() });
       const message = { id: randomBytes(6).toString('hex'), time: Math.floor(Date.now() / 1000), event: 'message', topic, message: text };
       if (request.headers.title) message.title = request.headers.title;
+      if (request.headers.priority) message.priority = request.headers.priority;
+      if (request.headers['sequence-id']) message.sequence_id = request.headers['sequence-id'];
       if (Buffer.byteLength(text) > 4096) {
         files.set(message.id, text);
         message.message = 'You received a file: attachment.txt';

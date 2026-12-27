@@ -25,9 +25,12 @@ export class Channel {
     await post(`${this.at}jobs`, text, this.headers, signal);
   }
 
-  /** The notification that starts the Shortcut. It never says what the job is, since it stays on the lock screen. */
+  /**
+   * The notification that starts the Shortcut. It never says what the job is, since it stays on the lock screen.
+   * With low priority iOS shows no banner and still starts the Shortcut; with the same sequence id each one replaces the last.
+   */
   async wake(signal: AbortSignal): Promise<void> {
-    const headers = { ...this.ntfyHeaders, Title: 'shortwire', Priority: 'high' };
+    const headers = { ...this.ntfyHeaders, Title: 'shortwire', Priority: 'low', 'Sequence-ID': 'wake' };
     await post(`${this.settings.ntfy}/${this.settings.topic}`, 'Your agent is using this phone.', headers, signal);
   }
 
