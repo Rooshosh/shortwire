@@ -29,12 +29,14 @@ ntfy.sh gives each address 60 requests and then one every five seconds, 250 mess
 open connection, a command costs two or three messages, and a job that is too long is refused before it is sent.
 
 A job on ntfy.sh can be fetched only about 1.3 s after it was sent (5 of 5 tries), although an open connection gets it at once. A phone that wakes faster than that finds nothing on
-its first look. So Shortwire looks at about 0, 1, 3, 6 and 10 s, and starts over after each job.
+its first look. So Shortwire looks at about 1, 2, 4, 7 and 11 s, and starts over after each job.
 
 ## What iOS does
 
 - **The automation arrives switched off.** The person switches it on once, in the editor. Changing the setup line leaves it on; adding the Shortcut again does not.
 - **A failed action ends the run and shows a notification, and no answer comes.** Nothing in a Shortcut can catch it. A pack therefore checks what it can first.
+- **Every wake-up starts a run of its own, also while another is going.** With two wake-ups close together one job ran twice. Now each run writes down a number, waits a
+  second and stops as soon as another number is there: only the newest run takes jobs. It adds a second to the first command, and none to those that follow within the 12 s.
 - **After failed runs in a row iOS holds the automation back**, first for seconds, then up to about two minutes. Wake-ups in that time do nothing. Seen in the simulator.
 - **So a job without an answer may still run, as long as it is not older than 120 s.** The computer has to say so, and not that nothing happened.
 - **Each job is remembered as soon as its signature is good**, before it runs. Several wake-ups run it once, and one that failed is not tried again.

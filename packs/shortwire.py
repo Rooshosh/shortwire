@@ -1,8 +1,8 @@
 """The Shortcut named Shortwire: a wake-up starts it, it fetches jobs, checks them, runs a pack and posts the answer.
 
 DESIGN.md has the messages. Two things about Shortcuts shape this file. An action that fails ends the whole run, and
-nothing can catch that, so whatever can be checked is checked first. And iOS runs one Shortcut once at a time, so a wake-up
-that arrives during a run is not needed: the run is still looking for jobs.
+nothing can catch that, so whatever can be checked is checked first. And every wake-up starts a run of its own, also
+while another is going, so the runs have to agree on who takes a job: the newest does, see `_take_turn`.
 """
 from shortcut import NUMBER, Shortcut, dictionary, number, rows, text, var
 
@@ -10,10 +10,10 @@ NAME = 'Shortwire'
 NTFY = {'BundleIdentifier': 'io.heckel.ntfy', 'Name': 'ntfy', 'TeamIdentifier': 'YXQ4AMS4B4'}
 WAKE_TITLE = 'shortwire'
 CLOCK_SLACK = 120       # seconds a job's time may be off
-LOOKS = 5               # looks without a job before it stops, at about 0, 1, 3, 6 and 10 s. More would use up what ntfy.sh
-                        # allows; and ntfy.sh hands out a job only 1.3 s after it was sent, so the first look often finds nothing
+LOOKS = 5               # looks without a job before it stops, at about 1, 2, 4, 7 and 11 s. More would use up what ntfy.sh
+                        # allows; and ntfy.sh hands out a job only 1.3 s after it was sent, so the first look may find nothing
 KEPT = 3700             # characters of ids remembered, a hundred of them, so a job that comes twice runs once
-SEEN = 'shortwire-seen'
+SEEN, TURN = 'shortwire-seen', 'shortwire-turn'        # names in what Shortcuts stores between runs
 QUESTION = 'Paste the setup line that "shortwire setup" shows on your computer. It starts with { and ends with }.'
 
 
@@ -32,8 +32,10 @@ def dispatcher(setup_line=''):
     s.set('installed', s.text('\n', s.do('getmyworkflows', 'My Shortcuts'), '\n'))
     s.set('idle', s.do('number', 'Number', WFNumberActionNumber=0))
 
+    _take_turn(s)
     with s.times(200):
         s.section = 'fetch'
+        _stop_unless_my_turn(s)
         page = s.do('downloadurl', 'Contents of URL', WFURL=text(setup.key('jobs')), WFHTTPMethod='GET', ShowHeaders=True, WFHTTPHeaders=_headers())
         s.set('idle', s.do('math', 'Calculation Result', WFInput=var('idle'), WFMathOperation='+', WFMathOperand=1))
         with s.each(s.do('text.split', 'Split Text', text=text(page), WFTextSeparator='New Lines')) as line:
@@ -45,6 +47,20 @@ def dispatcher(setup_line=''):
             s.do('exit')
         s.do('delay', WFDelayTime=var('idle'))
     return s
+
+
+def _take_turn(s):
+    """Of several runs only the newest takes jobs. It says so, then waits a second, which is far longer than an older run
+    needs between seeing that it is still its turn and remembering the job it takes. Without this one job ran twice."""
+    s.section = 'turn'
+    s.set('me', s.text(s.do('number.random', 'Random Number', WFRandomNumberMinimum=1, WFRandomNumberMaximum=999999999)))
+    s.do('setstoredcontent', WFStoredContentKey=TURN, WFInput=text(var('me')))
+    s.do('delay', WFDelayTime=1)
+
+
+def _stop_unless_my_turn(s):
+    with s.if_(s.text(s.do('getstoredcontent', 'Stored Content', WFStoredContentKey=TURN)), 'is not', var('me')):
+        s.do('exit')
 
 
 def _headers():
@@ -63,6 +79,7 @@ def _handle(s, job):
         with s.if_(s.do('hash', 'Hash', WFInput=signed, WFHashType='SHA256'), 'is', text(job.key('sig'))) as genuine:
             # Remembered before anything else: if the run dies halfway, the next wake-up must not do the same thing again,
             # and a job refused for its time must not run once that time has come.
+            _stop_unless_my_turn(s)
             newest = s.do('text.match', 'Matches', text=text(ident, '\n', seen), WFMatchTextPattern=r'\A[\s\S]{1,%d}' % KEPT)
             s.do('setstoredcontent', WFStoredContentKey=SEEN, WFInput=text(newest))
             _check(s, job, name)

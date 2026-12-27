@@ -115,8 +115,9 @@ class Shortwire(unittest.TestCase):
 
     def test_remembers_the_job_before_running_it(self):
         order = [a['WFWorkflowActionIdentifier'].split('.')[-1] for a in shortwire.dispatcher().actions]
-        self.assertLess(order.index('hash'), order.index('setstoredcontent'))
-        self.assertLess(order.index('setstoredcontent'), order.index('runworkflow'))
+        remembered = len(order) - 1 - order[::-1].index('setstoredcontent')
+        self.assertLess(order.index('hash'), remembered)
+        self.assertLess(remembered, order.index('runworkflow'))
 
 
 class Catalog(unittest.TestCase):
