@@ -1,1 +1,13 @@
-{"v":1,"packs":[{"id":"audio","shortcut":"Shortwire Audio","title":"Audio controls","file":"shortwire-audio.shortcut"}],"commands":[{"name":"volume","pack":"audio","kind":"change","does":"Changes the volume","args":[{"name":"level","type":"number","min":0,"max":100,"required":true,"does":"Volume percent"}],"ios":"27.0","tested":["simulator 27.0"]},{"name":"battery","pack":"audio","kind":"read","does":"Reads battery state","args":[],"ios":"27.0","tested":["simulator 27.0"]}]}
+{
+  "v": 1,
+  "packs": [{ "id": "device", "shortcut": "Shortwire Device", "title": "Device", "file": "shortwire-device.shortcut" }],
+  "commands": [
+    { "name": "battery", "pack": "device", "kind": "read", "does": "Battery level", "args": [], "ios": "27.0", "tested": ["simulator 27.0"] },
+    { "name": "volume", "pack": "device", "kind": "change", "does": "Set the volume", "ios": "27.0", "tested": ["simulator 27.0"],
+      "args": [{ "name": "level", "type": "number", "min": 0, "max": 100, "required": true, "does": "Percent" }] },
+    { "name": "appearance", "pack": "device", "kind": "change", "does": "Light or dark", "ios": "27.0", "tested": ["simulator 27.0"],
+      "args": [{ "name": "mode", "type": "string", "values": ["light", "dark"], "required": true, "does": "Which" }] },
+    { "name": "note.read", "pack": "device", "kind": "read", "does": "The text of a note", "ios": "27.0", "tested": ["simulator 27.0"],
+      "args": [{ "name": "title", "type": "string", "required": true, "does": "Its title" }] }
+  ]
+}

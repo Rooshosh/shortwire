@@ -1,0 +1,83 @@
+// A stand-in for ntfy and one for the phone. The phone knows only what a person pastes into it: the setup line.
+import { randomBytes } from 'node:crypto';
+import { createServer } from 'node:http';
+import { sign } from '../dist/job.js';
+
+export const listen = server => new Promise(resolve => server.listen(0, '127.0.0.1', () => resolve(`http://127.0.0.1:${server.address().port}`)));
+
+/** Like ntfy.sh on 27 December 2026: a request without poll=1 stays open, and more than 4,096 bytes become a file. */
+export async function fakeNtfy() {
+  const topics = new Map(), files = new Map(), listeners = new Set();
+  const ntfy = { published: [], polls: 0, refuse: [], onPublish: () => {} };
+  const server = createServer(async (request, response) => {
+    const url = new URL(request.url, ntfy.url);
+    const [, topic, part] = url.pathname.split('/');
+    const reply = (status, body) => response.writeHead(status).end(typeof body === 'string' ? body : JSON.stringify(body));
+    if (topic === 'v1') return reply(200, { healthy: true });
+    if (topic === 'file') return reply(200, files.get(part));
+    if (!topics.has(topic)) topics.set(topic, []);
+    const kept = topics.get(topic);
+
+    if (request.method === 'POST') {
+      let text = '';
+      for await (const chunk of request) text += chunk;
+      if (ntfy.refuse.length) return reply(429, { code: 42901, http: 429, error: ntfy.refuse.shift() });
+      const message = { id: randomBytes(6).toString('hex'), time: Math.floor(Date.now() / 1000), event: 'message', topic, message: text };
+      if (request.headers.title) message.title = request.headers.title;
+      if (Buffer.byteLength(text) > 4096) {
+        files.set(message.id, text);
+        message.message = 'You received a file: attachment.txt';
+        message.attachment = { name: 'attachment.txt', size: text.length, url: `${ntfy.url}/file/${message.id}` };
+      }
+      kept.push(message);
+      ntfy.published.push(message);
+      for (const l of listeners) if (l.topic === topic) l.response.write(JSON.stringify(message) + '\n');
+      ntfy.onPublish(message);
+      return reply(200, message);
+    }
+
+    const since = url.searchParams.get('since') ?? 'all';
+    const at = kept.findIndex(m => m.id === since);
+    const from = /^\d{9,}$/.test(since) ? Number(since) : 0;
+    const old = at >= 0 ? kept.slice(at + 1) : kept.filter(m => m.time >= from);
+    const poll = url.searchParams.get('poll') === '1';
+    if (!poll) response.write(JSON.stringify({ id: 'open', time: 0, event: 'open', topic }) + '\n');
+    for (const m of old) response.write(JSON.stringify(m) + '\n');
+    if (poll) { ntfy.polls++; return response.end(); }
+    const l = { topic, response };
+    listeners.add(l);
+    response.on('close', () => listeners.delete(l));
+  });
+  ntfy.url = await listen(server);
+  ntfy.wakes = () => ntfy.published.filter(m => m.title === 'shortwire').length;
+  ntfy.dropConnections = () => { for (const l of listeners) l.response.destroy(); };
+  ntfy.close = () => { server.closeAllConnections(); server.close(); };
+  return ntfy;
+}
+
+/** Does what packs/shortwire.py makes the phone do. `commands` says what each command answers. */
+export function fakePhone(line, commands) {
+  const setup = JSON.parse(line);
+  const headers = { 'X-Shortwire-Key': setup.relay_key ?? '' };
+  const seen = new Set();
+  const phone = { ran: [], refused: [] };
+  const post = body => fetch(setup.answers, { method: 'POST', headers: { ...headers, Title: body.id }, body: JSON.stringify(body) });
+  phone.wake = async () => {
+    const page = await (await fetch(setup.jobs + '2m', { headers })).text();
+    for (const text of page.split('\n')) {
+      if (!text.includes('"message"')) continue;
+      const job = JSON.parse(JSON.parse(text).message);
+      if (seen.has(job.id)) continue;
+      seen.add(job.id);
+      if (sign(setup.key, job) !== job.sig) {
+        phone.refused.push(job);
+        await post({ v: 1, id: job.id, ok: false, error: 'Wrong signature' });
+        continue;
+      }
+      const { command, ...args } = JSON.parse(job.args);
+      phone.ran.push({ shortcut: job.run, command, args });
+      await post({ v: 1, id: job.id, ...(await commands[command](args)) });
+    }
+  };
+  return phone;
+}

@@ -1,34 +1,107 @@
+/** The commands the packs can run, from packs/catalog.json, and the check of what is asked of them. */
 import { readFile } from 'node:fs/promises';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import type { Catalog, CommandSpec } from './types.js';
 
-export async function loadCatalog(path?: string): Promise<Catalog> {
-  const root = dirname(dirname(fileURLToPath(import.meta.url)));
-  const paths = path ? [path] : [join(root, 'packs', 'catalog.json'), join(root, 'test', 'catalog.json')];
-  let last: unknown;
-  for (const p of paths) try { return JSON.parse(await readFile(p, 'utf8')) as Catalog; } catch (e) { last = e; }
-  throw new Error(`Could not read packs/catalog.json${last instanceof Error ? ` (${last.message})` : ''}`);
+export interface Argument {
+  name: string;
+  type: 'string' | 'number' | 'boolean';
+  required?: boolean;
+  min?: number;
+  max?: number;
+  values?: string[];
+  does: string;
 }
-export function findCommand(catalog: Catalog, name: string): CommandSpec {
-  const command = catalog.commands.find(c => c.name === name);
-  if (!command) throw new Error(`Unknown command '${name}'. Run shortwire list.`);
-  return command;
+
+export interface Command {
+  name: string;
+  pack: string;
+  /** `read` only looks. `change` does something. */
+  kind: 'read' | 'change';
+  does: string;
+  args: Argument[];
+  ios: string;
+  tested: string[];
 }
-export function validateArgs(command: CommandSpec, supplied: Record<string, unknown>): void {
-  const specs = command.args || [];
-  const allowed = new Set(specs.map(a => a.name));
-  for (const name of Object.keys(supplied)) if (!allowed.has(name)) throw new Error(`${command.name}: argument '${name}' is not allowed. Allowed: ${specs.map(a => a.name).join(', ') || 'none'}.`);
-  for (const spec of specs) {
-    const value = supplied[spec.name];
-    if (value === undefined || value === null || value === '') {
-      if (spec.required) throw new Error(`${command.name}: argument '${spec.name}' is required${range(spec)}.`);
-      continue;
-    }
-    if (spec.type === 'number' && (typeof value !== 'number' || !Number.isFinite(value))) throw new Error(`${command.name}: '${spec.name}' must be a number${range(spec)}.`);
-    if (spec.type === 'boolean' && typeof value !== 'boolean') throw new Error(`${command.name}: '${spec.name}' must be true or false.`);
-    if (spec.type === 'string' && typeof value !== 'string') throw new Error(`${command.name}: '${spec.name}' must be text.`);
-    if (typeof value === 'number' && ((spec.min !== undefined && value < spec.min) || (spec.max !== undefined && value > spec.max))) throw new Error(`${command.name}: '${spec.name}' must be between ${spec.min ?? '-∞'} and ${spec.max ?? '∞'}.`);
+
+export interface Pack {
+  id: string;
+  shortcut: string;
+  title: string;
+  file: string;
+}
+
+export type Values = Record<string, string | number | boolean>;
+
+export class Catalog {
+  constructor(readonly packs: Pack[], readonly commands: Command[]) {}
+
+  static async load(file = process.env.SHORTWIRE_CATALOG ?? new URL('../packs/catalog.json', import.meta.url)): Promise<Catalog> {
+    const { packs, commands } = JSON.parse(await readFile(file, 'utf8'));
+    return new Catalog(packs, commands);
+  }
+
+  /** Commands whose name, pack or description has every word of the filter. */
+  search(filter = ''): Command[] {
+    const words = filter.toLowerCase().split(/\s+/).filter(Boolean);
+    return this.commands.filter(c => {
+      const text = `${c.name} ${c.pack} ${c.does}`.toLowerCase();
+      return words.every(word => text.includes(word));
+    });
+  }
+
+  find(name: string): Command {
+    const command = this.commands.find(c => c.name === name);
+    if (command) return command;
+    const near = this.search(name.split('.')[0]).slice(0, 5).map(c => c.name);
+    throw new Error(`There is no command called "${name}".` + (near.length ? ` Close: ${near.join(', ')}.` : ' See: shortwire list'));
+  }
+
+  shortcutFor(command: Command): string {
+    const pack = this.packs.find(p => p.id === command.pack);
+    if (!pack) throw new Error(`The catalog has no pack "${command.pack}".`);
+    return pack.shortcut;
   }
 }
-function range(a: { min?: number; max?: number }): string { return a.min !== undefined || a.max !== undefined ? ` (${a.min ?? '-∞'} to ${a.max ?? '∞'})` : ''; }
+
+/** `volume level=30`, as a person or an agent would write it. */
+export function usage(command: Command): string {
+  const args = command.args.map(a => {
+    const what = a.values?.join('|') ?? (a.min !== undefined || a.max !== undefined ? `${a.min ?? ''}-${a.max ?? ''}` : a.type === 'boolean' ? 'true|false' : a.type === 'number' ? 'NUMBER' : 'TEXT');
+    return a.required ? `${a.name}=${what}` : `[${a.name}=${what}]`;
+  });
+  return [command.name, ...args].join(' ');
+}
+
+/** Turns what was given into the types the command wants, or says what is wrong with it. */
+export function check(command: Command, given: Record<string, unknown>): Values {
+  const wrong = (why: string) => new Error(`${why} Use: ${usage(command)}`);
+  const known = new Map(command.args.map(a => [a.name, a]));
+  for (const name of Object.keys(given)) {
+    if (!known.has(name)) throw wrong(`${command.name} has no argument "${name}".`);
+  }
+  const values: Values = {};
+  for (const arg of command.args) {
+    const value = given[arg.name];
+    if (value === undefined || value === null || value === '') {
+      if (arg.required) throw wrong(`${command.name} needs "${arg.name}": ${arg.does}`);
+      continue;
+    }
+    const typed = convert(arg, value);
+    if (typed === undefined) throw wrong(`"${value}" does not fit ${arg.name}.`);
+    values[arg.name] = typed;
+  }
+  return values;
+}
+
+function convert(arg: Argument, value: unknown): string | number | boolean | undefined {
+  if (arg.type === 'boolean') {
+    return value === true || value === 'true' ? true : value === false || value === 'false' ? false : undefined;
+  }
+  if (arg.type === 'number') {
+    const number = typeof value === 'string' ? Number(value) : value;
+    if (typeof number !== 'number' || !Number.isFinite(number)) return undefined;
+    return number < (arg.min ?? -Infinity) || number > (arg.max ?? Infinity) ? undefined : number;
+  }
+  if (typeof value === 'object') return undefined;
+  const text = String(value);
+  return arg.values && !arg.values.includes(text) ? undefined : text;
+}

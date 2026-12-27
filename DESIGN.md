@@ -13,12 +13,18 @@ Screen-driving tools (phonedriver, agent-iphone) tap what a person would tap. Th
 3. Shortwire fetches the job, checks its signature, runs the pack's Shortcut **by name** with the arguments, and posts the answer.
 4. It looks for a follow-up for about 12 s, so several commands need one wake-up.
 
-## Relay: two ways, same messages
+## The channel: two ways, same words
 
-- **ntfy** (default, nothing to run): jobs in topic `<base>-jobs`, answers in `<base>-answers`, wake-ups in `<base>`. `<base>` is `sw-` and 32 random hex
-  characters. The notification itself never contains the job. The server's owner can read jobs and answers: say this plainly, at setup and in the README.
-- **own relay**: `shortwire serve` keeps jobs and answers on the user's own computer (Tailscale or an HTTPS address); only the wake-up goes through ntfy. Same JSON.
-  Every request to it needs the header `X-Shortwire-Key`.
+- **ntfy** (default, nothing to run): jobs in topic `<topic>-jobs`, answers in `<topic>-answers`, notifications in `<topic>`, which is `sw-` and 32 random hex characters.
+  The notification never says what the job is. Whoever runs the server can read jobs and answers: say this plainly, at setup and in the README.
+- **own relay**: `shortwire serve` keeps jobs and answers on the user's own computer (Tailscale or an HTTPS address). It does the small part of ntfy that is needed, for the topics
+  `jobs` and `answers`, so the phone and the computer do the same in both cases. Every request needs `X-Shortwire-Key`. Only the notification goes through ntfy.
+
+The phone gets everything from one line, pasted when the Shortcut is added:
+`{"v":1,"jobs":"https://ntfy.sh/<topic>-jobs/json?poll=1&since=","answers":"https://ntfy.sh/<topic>-answers","key":"…","relay_key":"…"}`. It puts the id of the last message, or `2m`, after `since=`.
+
+ntfy.sh gives each address 60 requests and then one every five seconds, 250 messages a day, and 4,096 bytes a message (longer ones become a file). So the computer waits over one
+open connection, a command costs two or three messages, and a job that is too long is refused before it is sent.
 
 ## Messages (JSON)
 
@@ -35,8 +41,9 @@ matching annotations. A web page can tell an agent to do things: the README has 
 
 ## Parts
 
-- `src/`: TypeScript, Node 20 or later, **no runtime dependencies**. `npx shortwire setup | run COMMAND k=v … | list | doctor | serve | mcp`.
-  Settings in `~/.config/shortwire/config.json`, mode 0600. MCP over stdio: `list_commands`, `run_command`, plus `phone_state`. Few tools, small schemas.
+- `src/`: TypeScript, Node 20.3 or later, **no runtime dependencies**. `npx shortwire setup | run COMMAND name=value … | list | doctor | serve | mcp`.
+  Settings in `~/.config/shortwire/config.json`, mode 0600. MCP over stdio, for clients before and after version 2026-07-28:
+  `list_commands`, `read_phone`, `change_phone`. Reading and changing are two tools so that a client can allow the first and ask about the second.
 - `packs/`: Python 3.9+, standard library only. Writes the Shortcuts from source and `catalog.json` (command, pack, arguments, read/change, needs iOS version, tested where).
 - `dist-shortcuts/`: the signed files, built at release.
 - `skills/shortwire/SKILL.md` for coding agents.

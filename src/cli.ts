@@ -1,41 +1,139 @@
 #!/usr/bin/env node
-import { readConfig, saveConfig, newBase, newKey } from './config.js';
-import { loadCatalog, findCommand, validateArgs } from './catalog.js';
-import { makeJob, validSignature } from './signing.js';
-import { runJob, waitForAnswer, Transport } from './transport.js';
-import { serveRelay } from './relay.js';
-import type { CommandSpec, Config } from './types.js';
+import { existsSync } from 'node:fs';
+import { parseArgs } from 'node:util';
+import { Catalog, usage } from './catalog.js';
+import { Channel } from './channel.js';
+import { doctor } from './doctor.js';
+import { serveMcp } from './mcp.js';
+import { Phone } from './phone.js';
+import { relay } from './relay.js';
+import { loadSettings, newSettings, saveSettings, settingsFile, setupLine } from './settings.js';
+import { version } from './version.js';
 
-const args = process.argv.slice(2);
-function flag(name: string, fallback?: string): string | undefined { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : fallback; }
-function has(name: string): boolean { return args.includes(name); }
-function usage(): void { console.log('shortwire setup | run COMMAND k=v ... | list [filter] | doctor | serve | mcp'); }
-function parseValue(value: string, type?: string): unknown { if (type === 'number') { const n = Number(value); if (!Number.isFinite(n)) throw new Error(`'${value}' is not a number.`); return n; } if (type === 'boolean') { if (value !== 'true' && value !== 'false') throw new Error(`'${value}' must be true or false.`); return value === 'true'; } return value; }
-function commandArgs(command: CommandSpec, words: string[]): Record<string, unknown> { const specs = new Map((command.args || []).map(x => [x.name, x])); const out: Record<string, unknown> = {}; for (const word of words) { const pos = word.indexOf('='); if (pos < 1) throw new Error(`Arguments must be k=v. '${word}' is not valid.`); const key = word.slice(0, pos), value = word.slice(pos + 1); out[key] = parseValue(value, specs.get(key)?.type); } validateArgs(command, out); return out; }
+const HELP = `Let an agent use your iPhone, without the screen.
+
+  shortwire setup                 make a key and show what to do on the phone
+  shortwire doctor                find out which step does not work
+  shortwire list [WORDS]          what it can do
+  shortwire run COMMAND a=b ...   do it, and print the answer
+  shortwire mcp                   the MCP server, for an agent
+  shortwire serve                 keep jobs and answers on this computer instead of on ntfy
+
+setup   --ntfy URL     your own ntfy server (default https://ntfy.sh)
+        --token TOKEN  its access token
+        --relay URL    the address of "shortwire serve", as the phone reaches it
+        --new          replace the key you have; the phone then needs the new line
+run     --timeout N    seconds to wait (default 40)
+        --json         print the answer as JSON
+serve   --port N       (default 8787)   --host ADDRESS (default 127.0.0.1)
+`;
+
+const { values: flags, positionals } = parseArgs({
+  allowPositionals: true,
+  options: {
+    ntfy: { type: 'string', default: 'https://ntfy.sh' },
+    token: { type: 'string' },
+    relay: { type: 'string' },
+    new: { type: 'boolean' },
+    timeout: { type: 'string', default: '40' },
+    json: { type: 'boolean' },
+    port: { type: 'string', default: '8787' },
+    host: { type: 'string', default: '127.0.0.1' },
+    help: { type: 'boolean', short: 'h' },
+    version: { type: 'boolean' },
+  },
+});
+const [task, ...rest] = positionals;
+
+async function phone(catalog: Catalog): Promise<Phone> {
+  const settings = await loadSettings();
+  return new Phone(new Channel(settings), catalog, settings.key);
+}
+
 async function setup(): Promise<void> {
-  const config: Config = { base: newBase(), key: newKey(), ntfy: flag('--ntfy', 'https://ntfy.sh')!, relay: flag('--relay'), token: flag('--token') };
-  await saveConfig(config);
-  console.log('1. Install ntfy and the Shortwire shortcut on your iPhone.');
-  console.log('2. Create an automation for ntfy notifications titled shortwire that runs Shortwire.');
-  console.log('3. In the shortcut, enter these two values.');
-  console.log(`   Base topic: ${config.base}`); console.log(`   Key: ${config.key}`);
-  console.log('The ntfy server owner can read jobs and answers. Use --relay with your own HTTPS or Tailscale relay if that matters.');
-  if (config.relay) console.log(`Relay: ${config.relay}`);
-}
-async function list(): Promise<void> { const catalog = await loadCatalog(); const filter = args.find((x, i) => i >= 1 && !x.startsWith('-')); const rows = catalog.commands.filter(c => !filter || `${c.name} ${c.does || ''}`.toLowerCase().includes(filter.toLowerCase())); for (const c of rows) console.log(`${c.name}\t${c.kind}\t${c.does || ''}`); }
-async function run(): Promise<void> { const name = args[1]; if (!name || name.startsWith('-')) throw new Error('Usage: shortwire run COMMAND k=v ...'); const catalog = await loadCatalog(); const command = findCommand(catalog, name); const skip = new Set(['run', name, '--json', '--timeout']); const words = args.slice(2).filter((x, i, all) => !x.startsWith('--') && !(all[i - 1] === '--timeout')); const values = commandArgs(command, words); const config = await readConfig(); const timeout = Number(flag('--timeout', '30')); if (!Number.isFinite(timeout) || timeout <= 0) throw new Error('--timeout must be a positive number of seconds.'); const job = makeJob(config.key, command.pack ? (catalog.packs.find(p => p.id === command.pack)?.shortcut as string || command.pack) : command.name, JSON.stringify({ command: command.name, ...values })); const answer = await runJob(config, job, timeout); if (!answer.ok) throw new Error(answer.error || 'Phone reported failure.'); console.log(has('--json') ? JSON.stringify(answer.answer ?? null) : typeof answer.answer === 'string' ? answer.answer : JSON.stringify(answer.answer)); }
-async function doctor(): Promise<void> { let catalog; try { catalog = await loadCatalog(); } catch (e) { throw new Error(`Doctor failed at catalog: ${e instanceof Error ? e.message : e}`); } const command = catalog.commands.find(c => c.kind === 'read' && !(c.args || []).some(a => a.required)); if (!command) throw new Error('Doctor failed at catalog: no harmless read command is installed.'); let config: Config; try { config = await readConfig(); } catch (e) { throw new Error(`Doctor failed at config: ${e instanceof Error ? e.message : e}`); } const transport = new Transport(config); const pack = catalog.packs.find(p => p.id === command.pack); const job = makeJob(config.key, String(pack?.shortcut || command.pack), JSON.stringify({ command: command.name })); try { await transport.submit(job); } catch (e) { throw new Error(`Doctor failed at job relay: ${e instanceof Error ? e.message : e}`); } try { await transport.wake(); } catch (e) { throw new Error(`Doctor failed at ntfy wake-up: ${e instanceof Error ? e.message : e}`); } try { const answer = await waitForAnswer(transport, job, 18); if (!answer.ok) throw new Error(answer.error || 'phone returned failure'); console.log(`Phone answered successfully with ${command.name}.`); } catch (e) { throw new Error(`Doctor failed while waiting for phone answer: ${e instanceof Error ? e.message : e}`); } }
-async function serve(): Promise<void> { const config = await readConfig(); const port = Number(flag('--port', '8787')); const host = flag('--host', '127.0.0.1')!; serveRelay(config.key, host, port); console.log(`Relay listening on http://${host}:${port}`); await new Promise<void>(() => undefined); }
+  if (!existsSync(settingsFile()) || flags.new) {
+    await saveSettings(newSettings(flags.ntfy, flags.token, flags.relay));
+  } else if (flags.relay || flags.token) {
+    throw new Error('shortwire is set up already. To change servers, add --new. The phone then needs the new line.');
+  }
+  const settings = await loadSettings();
+  console.log(`
+On the iPhone (iOS 27 or later):
 
-type Rpc = { jsonrpc?: string; id?: string | number | null; method: string; params?: any };
-const toolSpecs = [
-  { name: 'list_commands', description: 'List installed phone commands.', inputSchema: { type: 'object', properties: { filter: { type: 'string' } } }, annotations: { readOnlyHint: true, destructiveHint: false } },
-  { name: 'run_command', description: 'Run one installed phone command.', inputSchema: { type: 'object', properties: { command: { type: 'string' }, arguments: { type: 'object' }, timeout: { type: 'number' } }, required: ['command'] }, annotations: { readOnlyHint: false, destructiveHint: true } },
-  { name: 'phone_state', description: 'Read relay connection state.', inputSchema: { type: 'object', properties: {} }, annotations: { readOnlyHint: true, destructiveHint: false } }
-];
-async function mcp(): Promise<void> { const catalog = await loadCatalog(); const config = await readConfig(); const transport = new Transport(config); const cancelled = new Set<string | number>(); const output = (id: string | number | null | undefined, result?: unknown, error?: { code: number; message: string }) => process.stdout.write(JSON.stringify({ jsonrpc: '2.0', ...(id === undefined ? {} : { id }), ...(error ? { error } : { result }) }) + '\n');
-  let input = ''; process.stdin.setEncoding('utf8'); process.stdin.on('data', chunk => { input += chunk; let at; while ((at = input.indexOf('\n')) >= 0) { const line = input.slice(0, at).trim(); input = input.slice(at + 1); if (line) void dispatch(JSON.parse(line)); } });
-  async function dispatch(msg: Rpc): Promise<void> { if (msg.method === '$/cancelRequest') { if (msg.params?.id !== undefined) cancelled.add(msg.params.id); return; } if (msg.method === 'notifications/initialized' || msg.method === 'initialized') return; if (msg.method === 'ping') { output(msg.id, {}); return; } if (msg.method === 'initialize') { const requested = msg.params?.protocolVersion; const version = ['2025-03-26', '2024-11-05'].includes(requested) ? requested : '2025-03-26'; output(msg.id, { protocolVersion: version, capabilities: { tools: {} }, serverInfo: { name: 'shortwire', version: '0.1.0' } }); return; } if (msg.method === 'tools/list') { const hasChange = catalog.commands.some(c => c.kind === 'change'); const onlyRead = catalog.commands.length > 0 && catalog.commands.every(c => c.kind === 'read'); const tools = toolSpecs.map(t => t.name === 'run_command' ? { ...t, annotations: { readOnlyHint: onlyRead, destructiveHint: hasChange } } : t); output(msg.id, { tools }); return; } if (msg.method !== 'tools/call') { if (msg.id !== undefined) output(msg.id, undefined, { code: -32601, message: 'Method not found' }); return; } try { const name = msg.params?.name; if (name === 'list_commands') { const f = String(msg.params?.arguments?.filter || '').toLowerCase(); const rows = catalog.commands.filter(c => !f || `${c.name} ${c.does || ''}`.toLowerCase().includes(f)); output(msg.id, { content: [{ type: 'text', text: JSON.stringify(rows) }] }); } else if (name === 'phone_state') output(msg.id, { content: [{ type: 'text', text: JSON.stringify(await transport.state()) }] }); else if (name === 'run_command') { if (cancelled.has(msg.id!)) { output(msg.id, undefined, { code: -32800, message: 'Cancelled' }); return; } const command = findCommand(catalog, String(msg.params?.arguments?.command || '')); const values = msg.params?.arguments?.arguments || {}; validateArgs(command, values); const pack = catalog.packs.find(p => p.id === command.pack); const timeout = Number(msg.params?.arguments?.timeout || 30); if (!Number.isFinite(timeout) || timeout <= 0) throw new Error('timeout must be a positive number of seconds.'); const answer = await runJob(config, makeJob(config.key, String(pack?.shortcut || command.pack), JSON.stringify({ command: command.name, ...values })), timeout); if (!answer.ok) throw new Error(answer.error || 'Phone reported failure.'); output(msg.id, { content: [{ type: 'text', text: JSON.stringify(answer.answer ?? null) }] }); } else output(msg.id, undefined, { code: -32602, message: 'Unknown tool' }); } catch (e) { output(msg.id, undefined, { code: -32000, message: e instanceof Error ? e.message : String(e) }); } }
+1. Install the free app ntfy, allow notifications, and subscribe to this topic${settings.ntfy === 'https://ntfy.sh' ? '' : ` on ${settings.ntfy}`}:
+
+   ${settings.topic}
+
+2. Add the Shortcut "Shortwire" and the packs you want:
+
+   https://github.com/Rooshosh/shortwire#on-the-phone
+
+   When it asks for the setup line, paste this. It is a key to your phone, so keep it to yourself:
+
+   ${setupLine(settings)}
+
+3. Then run: shortwire doctor
+`);
+  if (!settings.relay) {
+    console.log(`Whoever runs ${new URL(settings.ntfy).host} can read what your agent asks and what the phone answers.\nTo keep that on your own computer, see: shortwire serve\n`);
+  }
 }
-async function main(): Promise<void> { const command = args[0]; if (command === 'setup') await setup(); else if (command === 'run') await run(); else if (command === 'list') await list(); else if (command === 'doctor') await doctor(); else if (command === 'serve') await serve(); else if (command === 'mcp') await mcp(); else usage(); }
-main().catch(e => { console.error(`Error: ${e instanceof Error ? e.message : e}`); process.exitCode = 1; });
+
+async function list(): Promise<void> {
+  const found = (await Catalog.load()).search(rest.join(' '));
+  if (!found.length) throw new Error('No command matches that.');
+  for (const c of found) console.log(`${c.kind === 'change' ? '!' : ' '} ${usage(c)}\n    ${c.does}`);
+  console.log('\n! changes something on the phone');
+}
+
+async function run(): Promise<void> {
+  const [name, ...pairs] = rest;
+  if (!name) throw new Error('Which command? See: shortwire list');
+  const given: Record<string, string> = {};
+  for (const pair of pairs) {
+    const at = pair.indexOf('=');
+    if (at < 1) throw new Error(`Write arguments as name=value. "${pair}" is not.`);
+    given[pair.slice(0, at)] = pair.slice(at + 1);
+  }
+  const answer = await (await phone(await Catalog.load())).run(name, given, { timeout: number('timeout', 1, 600) });
+  console.log(flags.json || typeof answer !== 'string' ? JSON.stringify(answer ?? null, null, flags.json ? 0 : 2) : answer);
+}
+
+async function serve(): Promise<void> {
+  const settings = await loadSettings();
+  if (!settings.relayKey) throw new Error('Choose this at setup: shortwire setup --new --relay https://the-address-your-phone-reaches');
+  const port = number('port', 1, 65535);
+  const server = relay(settings.relayKey);
+  await new Promise<void>((resolve, reject) => server.once('error', reject).listen(port, flags.host, resolve));
+  console.log(`Waiting on http://${flags.host}:${port}. The phone reaches it at ${settings.relay}.`);
+}
+
+function number(flag: 'timeout' | 'port', least: number, most: number): number {
+  const value = Number(flags[flag]);
+  if (!(value >= least && value <= most)) throw new Error(`--${flag} takes a number from ${least} to ${most}.`);
+  return value;
+}
+
+const tasks: Record<string, () => Promise<unknown>> = {
+  setup,
+  list,
+  run,
+  serve,
+  doctor: async () => {
+    if (!(await doctor(await loadSettings(), await Catalog.load()))) process.exitCode = 1;
+  },
+  mcp: async () => {
+    const catalog = await Catalog.load();
+    await serveMcp(await phone(catalog), catalog);
+  },
+};
+
+try {
+  if (flags.version) console.log(version);
+  else if (flags.help || !task) console.log(HELP);
+  else if (Object.hasOwn(tasks, task)) await tasks[task]();
+  else throw new Error(`There is no "${task}". See: shortwire --help`);
+} catch (error) {
+  console.error(`shortwire: ${(error as Error).message}`);
+  process.exitCode = 1;
+}

@@ -1,0 +1,73 @@
+/** What both sides must know: where messages go, and the key that signs them. */
+import { randomBytes } from 'node:crypto';
+import { chmod, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { homedir } from 'node:os';
+import { dirname, join } from 'node:path';
+
+export interface Settings {
+  /** The ntfy server that wakes the phone, and carries everything unless `relay` is set. */
+  ntfy: string;
+  ntfyToken?: string;
+  topic: string;
+  /** Signs every job. Only the computer and the phone have it. */
+  key: string;
+  /** The address of `shortwire serve`, as the phone reaches it. */
+  relay?: string;
+  relayKey?: string;
+}
+
+export const settingsFile = () =>
+  process.env.SHORTWIRE_CONFIG ?? join(homedir(), '.config', 'shortwire', 'config.json');
+
+const secret = (bytes: number) => randomBytes(bytes).toString('hex');
+
+export function newSettings(ntfy: string, ntfyToken?: string, relay?: string): Settings {
+  const plain = (address: string) => {
+    const url = new URL(address);
+    if (url.protocol !== 'https:' && url.protocol !== 'http:') throw new Error(`${address} is not a web address`);
+    return url.href.replace(/\/+$/, '');
+  };
+  return {
+    ntfy: plain(ntfy),
+    ...(ntfyToken && { ntfyToken }),
+    topic: `sw-${secret(16)}`,
+    key: secret(32),
+    ...(relay && { relay: plain(relay), relayKey: secret(32) }),
+  };
+}
+
+export async function saveSettings(settings: Settings): Promise<void> {
+  const file = settingsFile();
+  await mkdir(dirname(file), { recursive: true, mode: 0o700 });
+  await writeFile(file, JSON.stringify(settings, null, 2) + '\n', { mode: 0o600 });
+  await chmod(file, 0o600); // the mode above does not apply to a file that was already there
+}
+
+export async function loadSettings(): Promise<Settings> {
+  let text: string;
+  try {
+    text = await readFile(settingsFile(), 'utf8');
+  } catch {
+    throw new Error('shortwire is not set up on this computer. Run: shortwire setup');
+  }
+  const settings = JSON.parse(text) as Settings;
+  if (!settings.ntfy || !settings.topic || !settings.key) {
+    throw new Error(`${settingsFile()} is incomplete. Run: shortwire setup --new`);
+  }
+  return settings;
+}
+
+/** The one line that is pasted into the Shortcut. packs/shortwire.py reads it. */
+export function setupLine(s: Settings): string {
+  const at = s.relay ?? `${s.ntfy}/${s.topic}-`;
+  const slash = s.relay ? '/' : '';
+  // A Shortcut cannot be given a header for one server only, and ntfy takes its token in the address too.
+  const auth = !s.relay && s.ntfyToken ? `auth=${Buffer.from(`Bearer ${s.ntfyToken}`).toString('base64url')}` : '';
+  return JSON.stringify({
+    v: 1,
+    jobs: `${at}${slash}jobs/json?${auth && `${auth}&`}poll=1&since=`,
+    answers: `${at}${slash}answers${auth && `?${auth}`}`,
+    key: s.key,
+    ...(s.relayKey && { relay_key: s.relayKey }),
+  });
+}

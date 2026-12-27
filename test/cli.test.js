@@ -1,0 +1,75 @@
+import assert from 'node:assert/strict';
+import { execFile } from 'node:child_process';
+import { mkdtemp, readFile, rm, stat } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { after, test } from 'node:test';
+import { Catalog, check, usage } from '../dist/catalog.js';
+import { makeJob, sign } from '../dist/job.js';
+import { newSettings, setupLine } from '../dist/settings.js';
+import { fakeNtfy, fakePhone } from './fakes.js';
+
+const folder = await mkdtemp(join(tmpdir(), 'shortwire-'));
+const file = join(folder, 'deep', 'config.json');
+const env = { ...process.env, SHORTWIRE_CONFIG: file, SHORTWIRE_CATALOG: new URL('catalog.json', import.meta.url).pathname };
+after(() => rm(folder, { recursive: true }));
+
+const cli = (...args) => new Promise(resolve => {
+  execFile(process.execPath, [new URL('../dist/cli.js', import.meta.url).pathname, ...args], { env }, (error, out, err) => resolve({ code: error?.code ?? 0, out, err }));
+});
+
+test('from setup to an answer, as a person would do it', async () => {
+  const ntfy = await fakeNtfy();
+  assert.match((await cli('run', 'battery')).err, /shortwire setup/);
+
+  const { out } = await cli('setup', '--ntfy', ntfy.url);
+  assert.equal((await stat(file)).mode & 0o777, 0o600);
+  const phone = fakePhone(out.match(/\{"v":1.*\}/)[0], { battery: () => ({ ok: true, answer: { level: 81 } }), volume: ({ level }) => ({ ok: true, answer: `Volume ${level}` }) });
+  ntfy.onPublish = m => { if (m.title === 'shortwire') phone.wake().catch(() => {}); };
+
+  assert.deepEqual(await cli('run', 'battery', '--json'), { code: 0, out: '{"level":81}\n', err: '' });
+  assert.equal((await cli('run', 'volume', 'level=30')).out, 'Volume 30\n');
+  const wrong = await cli('run', 'volume', 'level=300');
+  assert.equal(wrong.code, 1);
+  assert.match(wrong.err, /level=0-100/);
+  ntfy.close();
+
+  const before = await readFile(file, 'utf8');
+  await cli('setup');
+  assert.equal(await readFile(file, 'utf8'), before, 'setup shows the line again and changes nothing');
+  await cli('setup', '--new');
+  assert.notEqual(await readFile(file, 'utf8'), before);
+});
+
+test('unknown things are errors that help', async () => {
+  assert.match((await cli('run', 'note')).err, /Close: note.read/);
+  assert.match((await cli('list', 'nothing-like-this')).err, /No command/);
+  assert.equal((await cli('dance')).code, 1);
+  assert.match((await cli('list')).out, /! volume level=0-100/);
+});
+
+test('arguments are checked before anything is sent', async () => {
+  const catalog = await Catalog.load(new URL('catalog.json', import.meta.url));
+  const [volume, appearance] = ['volume', 'appearance'].map(name => catalog.find(name));
+  assert.deepEqual(check(volume, { level: '30' }), { level: 30 });
+  for (const bad of [{}, { level: 'loud' }, { level: -1 }, { level: 30, extra: 1 }]) assert.throws(() => check(volume, bad), /Use: volume level=0-100/);
+  assert.throws(() => check(appearance, { mode: 'blue' }), /light\|dark/);
+  assert.equal(usage(appearance), 'appearance mode=light|dark');
+});
+
+test('the signature covers every part of a job', () => {
+  const key = 'k'.repeat(64);
+  const job = makeJob(key, 'Shortwire Device', { command: 'volume', level: 30 });
+  assert.equal(sign(key, job), job.sig);
+  for (const change of [{ id: 'x' }, { t: job.t + 1 }, { run: 'Other' }, { args: '{}' }]) assert.notEqual(sign(key, { ...job, ...change }), job.sig);
+});
+
+test('the setup line fits a private ntfy server and an own relay', () => {
+  const secured = JSON.parse(setupLine(newSettings('https://ntfy.example/', 'tk_1')));
+  assert.match(secured.jobs, /^https:\/\/ntfy\.example\/sw-[0-9a-f]{32}-jobs\/json\?auth=[\w-]+&poll=1&since=$/);
+  assert.match(secured.answers, /-answers\?auth=/);
+  const own = JSON.parse(setupLine(newSettings('https://ntfy.sh', undefined, 'https://me.example/')));
+  assert.equal(own.jobs, 'https://me.example/jobs/json?poll=1&since=');
+  assert.equal(own.answers, 'https://me.example/answers');
+  assert.ok(own.relay_key && own.relay_key !== own.key);
+});

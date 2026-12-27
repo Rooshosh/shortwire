@@ -1,0 +1,155 @@
+import assert from 'node:assert/strict';
+import { afterEach, beforeEach, test } from 'node:test';
+import { Catalog } from '../dist/catalog.js';
+import { Channel } from '../dist/channel.js';
+import { doctor } from '../dist/doctor.js';
+import { NoAnswer, Phone } from '../dist/phone.js';
+import { relay } from '../dist/relay.js';
+import { newSettings, setupLine } from '../dist/settings.js';
+import { fakeNtfy, fakePhone, listen } from './fakes.js';
+
+const catalog = await Catalog.load(new URL('catalog.json', import.meta.url));
+const quick = { asleep: [0, 150, 300], awake: [100, 200] };
+const answers = {
+  battery: () => ({ ok: true, answer: { level: 81, charging: false } }),
+  volume: ({ level }) => ({ ok: true, answer: `${level}` }),
+  'note.read': ({ title }) => ({ ok: true, answer: title.repeat(2000) }),
+  appearance: () => ({ ok: false, error: 'Not now' }),
+};
+let ntfy, own, closing;
+
+beforeEach(async () => { ntfy = await fakeNtfy(); closing = []; });
+afterEach(() => { ntfy.close(); for (const close of closing) close(); });
+
+async function start(kind, { wakesLost = 0, behaviour = answers } = {}) {
+  let settings = newSettings(ntfy.url);
+  if (kind === 'own relay') {
+    settings = newSettings(ntfy.url, undefined, 'http://127.0.0.1:1');
+    own = relay(settings.relayKey);
+    settings.relay = await listen(own);
+    closing.push(() => { own.closeAllConnections(); own.close(); });
+  }
+  const device = fakePhone(setupLine(settings), behaviour);
+  ntfy.onPublish = m => { if (m.title === 'shortwire' && wakesLost-- <= 0) device.wake().catch(() => {}); }; // it may outlive the test
+  return { settings, device, phone: new Phone(new Channel(settings), catalog, settings.key, quick) };
+}
+
+for (const kind of ['ntfy', 'own relay']) {
+  test(`${kind}: a command goes out and its answer comes back`, async () => {
+    const { phone, device } = await start(kind);
+    assert.deepEqual(await phone.run('battery', {}), { level: 81, charging: false });
+    assert.equal(await phone.run('volume', { level: '30' }), '30');
+    assert.deepEqual(device.ran[1], { shortcut: 'Shortwire Device', command: 'volume', args: { level: 30 } });
+  });
+
+  test(`${kind}: several at once each get their own answer`, async () => {
+    const { phone } = await start(kind);
+    const levels = [10, 20, 30, 40, 50];
+    assert.deepEqual(await Promise.all(levels.map(level => phone.run('volume', { level }))), levels.map(String));
+  });
+
+  test(`${kind}: a lost notification is sent again, and the job still runs once`, async () => {
+    const { phone, device } = await start(kind, { wakesLost: 1 });
+    await phone.run('battery', {});
+    assert.equal(device.ran.length, 1);
+    assert.equal(ntfy.wakes(), 2);
+  });
+
+  test(`${kind}: a long answer arrives whole`, async () => {
+    const { phone } = await start(kind);
+    assert.equal((await phone.run('note.read', { title: 'abcdef' })).length, 12000);
+  });
+
+  test(`${kind}: silence is an error, never a success`, async () => {
+    const { phone } = await start(kind, { wakesLost: 99 });
+    await assert.rejects(phone.run('battery', {}, { timeout: 0.5 }), NoAnswer);
+  });
+
+  test(`${kind}: what the phone could not do is an error in its words`, async () => {
+    const { phone } = await start(kind);
+    await assert.rejects(phone.run('appearance', { mode: 'dark' }), /^Error: Not now$/);
+  });
+
+  test(`${kind}: the doctor passes a phone that answers and explains one that does not`, async () => {
+    const { settings } = await start(kind);
+    const said = [];
+    assert.equal(await doctor(settings, catalog, line => said.push(line)), true);
+    ntfy.onPublish = () => {};
+    assert.equal(await doctor(settings, catalog, line => said.push(line), 0.3), false);
+    assert.match(said.at(-1), /Always Allow/);
+  });
+}
+
+test('the notification does not say what the job is', async () => {
+  const { phone } = await start('ntfy');
+  await phone.run('volume', { level: 30 });
+  const [wake] = ntfy.published.filter(m => m.title === 'shortwire');
+  assert.doesNotMatch(JSON.stringify(wake), /volume|level/);
+});
+
+test('a phone that has just answered is not notified again', async () => {
+  const { phone, device } = await start('ntfy');
+  await phone.run('battery', {});
+  const looking = setInterval(device.wake, 20);
+  await phone.run('battery', {});
+  clearInterval(looking);
+  assert.equal(ntfy.wakes(), 1);
+});
+
+test('waiting takes one request, not many: ntfy.sh gives out one every five seconds', async () => {
+  const { phone } = await start('ntfy', { wakesLost: 99 });
+  await assert.rejects(phone.run('battery', {}, { timeout: 0.6 }));
+  assert.equal(ntfy.polls, 0);
+});
+
+test('a connection that breaks is picked up again', async () => {
+  const { phone } = await start('ntfy', { behaviour: { battery: async () => {
+    ntfy.dropConnections();
+    return { ok: true, answer: 'still here' };
+  } } });
+  assert.equal(await phone.run('battery', {}), 'still here');
+});
+
+test('answers to other jobs, and things that are not answers, are passed over', async () => {
+  const { phone, settings } = await start('ntfy', { behaviour: { battery: async () => {
+    for (const body of ['hello', '{"id":7}', '{"id":"other","ok":true,"answer":"wrong"}']) await fetch(`${ntfy.url}/${settings.topic}-answers`, { method: 'POST', body });
+    return { ok: true, answer: 'right' };
+  } } });
+  assert.equal(await phone.run('battery', {}), 'right');
+});
+
+test('a different key on the phone is refused there', async () => {
+  const { settings, device } = await start('ntfy');
+  const stranger = new Phone(new Channel(settings), catalog, 'f'.repeat(64), quick);
+  await assert.rejects(stranger.run('battery', {}), /Wrong signature/);
+  assert.equal(device.ran.length, 0);
+});
+
+test('the daily limit is reported at once', async () => {
+  const { phone } = await start('ntfy');
+  ntfy.refuse = ['limit reached: daily message quota reached'];
+  await assert.rejects(phone.run('battery', {}), /250 a day/);
+});
+
+test('too long for ntfy is said before anything is sent', async () => {
+  const { phone } = await start('ntfy');
+  await assert.rejects(phone.run('note.read', { title: 'æ'.repeat(2500) }), /too long/);
+  assert.equal(ntfy.published.length, 0);
+});
+
+test('giving up ends the wait', async () => {
+  const { phone } = await start('ntfy', { wakesLost: 99 });
+  const stop = new AbortController();
+  setTimeout(() => stop.abort(), 50);
+  await assert.rejects(phone.run('battery', {}, { signal: stop.signal }), { name: 'AbortError' });
+});
+
+test('nobody gets anything from the relay without its key', async () => {
+  const { settings } = await start('own relay');
+  for (const key of ['', 'wrong', settings.key]) {
+    const response = await fetch(`${settings.relay}/jobs/json?poll=1&since=2m`, { headers: { 'X-Shortwire-Key': key } });
+    assert.equal(response.status, 401);
+  }
+  const response = await fetch(`${settings.relay}/jobs`, { method: 'POST', body: 'x'.repeat(1_100_000), headers: { 'X-Shortwire-Key': settings.relayKey } });
+  assert.equal(response.status, 413);
+});

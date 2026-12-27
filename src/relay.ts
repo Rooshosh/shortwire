@@ -1,24 +1,96 @@
-import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
-import { timingSafeEqual } from 'node:crypto';
-import type { Answer, Job } from './types.js';
+/**
+ * `shortwire serve`: keeps jobs and answers on your own computer instead of on an ntfy server.
+ *
+ * It does the small part of ntfy that shortwire needs, for two topics, `jobs` and `answers`. Nothing is written to disk.
+ */
+import { randomBytes, timingSafeEqual } from 'node:crypto';
+import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 
-const LIMIT = 64 * 1024;
-function same(a: string, b: string): boolean { const x = Buffer.from(a), y = Buffer.from(b); return x.length === y.length && timingSafeEqual(x, y); }
-function send(res: ServerResponse, status: number, value: unknown): void { const text = JSON.stringify(value); res.writeHead(status, { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(text), 'Cache-Control': 'no-store' }); res.end(text); }
-async function body(req: IncomingMessage): Promise<string> { let size = 0; const chunks: Buffer[] = []; for await (const chunk of req) { const b = Buffer.from(chunk); size += b.length; if (size > LIMIT) throw new Error('request too large'); chunks.push(b); } return Buffer.concat(chunks).toString('utf8'); }
-export function serveRelay(key: string, host = '127.0.0.1', port = 8787): ReturnType<typeof createServer> {
-  const jobs = new Map<string, Job>(); const answers = new Map<string, Answer>(); const started = Date.now();
-  const server = createServer(async (req, res) => {
-    try {
-      const supplied = String(req.headers['x-shortwire-key'] || ''); if (!same(supplied, key)) { send(res, 401, { error: 'wrong key' }); return; }
-      const url = new URL(req.url || '/', `http://${host}`);
-      if (req.method === 'POST' && url.pathname === '/jobs') { const value = JSON.parse(await body(req)) as Job; if (!value.id || !value.sig) { send(res, 400, { error: 'invalid job' }); return; } jobs.set(value.id, value); send(res, 201, { ok: true }); return; }
-      if (req.method === 'GET' && url.pathname === '/jobs') { send(res, 200, [...jobs.values()]); return; }
-      if (req.method === 'POST' && url.pathname === '/answers') { const value = JSON.parse(await body(req)) as Answer; if (!value.id || typeof value.ok !== 'boolean') { send(res, 400, { error: 'invalid answer' }); return; } answers.set(value.id, value); send(res, 201, { ok: true }); return; }
-      if (req.method === 'GET' && url.pathname === '/answers') { const id = url.searchParams.get('id'); if (id) { const value = answers.get(id); if (!value) { res.writeHead(404); res.end(); } else send(res, 200, value); } else send(res, 200, [...answers.values()]); return; }
-      if (req.method === 'GET' && url.pathname === '/state') { send(res, 200, { connected: true, uptime: Math.floor((Date.now() - started) / 1000), jobs: jobs.size, answers: answers.size }); return; }
-      send(res, 404, { error: 'not found' });
-    } catch (e) { send(res, 400, { error: e instanceof Error ? e.message : 'bad request' }); }
+const KEEP = 5 * 60; // seconds
+const MOST = 500; // messages in a topic
+const LONGEST = 1_000_000; // bytes
+
+interface Message {
+  id: string;
+  time: number;
+  event: 'message';
+  message: string;
+}
+
+class Topic {
+  private messages: Message[] = [];
+  private readonly listeners = new Set<(m: Message) => void>();
+
+  add(text: string): Message {
+    const time = Math.floor(Date.now() / 1000);
+    const message: Message = { id: randomBytes(9).toString('base64url'), time, event: 'message', message: text };
+    this.messages = [...this.messages.filter(m => m.time > time - KEEP), message].slice(-MOST);
+    for (const tell of this.listeners) tell(message);
+    return message;
+  }
+
+  /** `since` as in ntfy: the id of a message, seconds since 1970, or a time such as 2m. */
+  after(since: string | null): Message[] {
+    const kept = this.messages.filter(m => m.time > Date.now() / 1000 - KEEP);
+    if (!since) return [];
+    const at = kept.findIndex(m => m.id === since);
+    if (at >= 0) return kept.slice(at + 1);
+    const ago = since.match(/^(\d+)([sm])$/);
+    const from = ago ? Date.now() / 1000 - Number(ago[1]) * (ago[2] === 'm' ? 60 : 1) : /^\d+$/.test(since) ? Number(since) : 0;
+    return kept.filter(m => m.time >= from);
+  }
+
+  listen(tell: (m: Message) => void): () => void {
+    this.listeners.add(tell);
+    return () => this.listeners.delete(tell);
+  }
+}
+
+export function relay(key: string): Server {
+  const topics: Record<string, Topic> = { jobs: new Topic(), answers: new Topic() };
+  const wanted = Buffer.from(key);
+
+  return createServer(async (request, response) => {
+    const given = Buffer.from(String(request.headers['x-shortwire-key'] ?? ''));
+    if (given.length !== wanted.length || !timingSafeEqual(given, wanted)) return reply(response, 401, { error: 'wrong key' });
+
+    const url = new URL(request.url ?? '/', 'http://relay');
+    const [, name, part] = url.pathname.split('/');
+    const topic = Object.hasOwn(topics, name) ? topics[name] : undefined;
+    if (topic && request.method === 'POST' && part === undefined) {
+      const text = await read(request);
+      return text === undefined ? reply(response, 413, { error: 'too long' }) : reply(response, 200, topic.add(text));
+    }
+    if (topic && request.method === 'GET' && part === 'json') {
+      response.writeHead(200, { 'Content-Type': 'application/x-ndjson', 'Cache-Control': 'no-store' });
+      const write = (m: object) => response.write(JSON.stringify(m) + '\n');
+      topic.after(url.searchParams.get('since')).forEach(write);
+      if (url.searchParams.get('poll') === '1') return response.end();
+      response.flushHeaders();
+      const stop = topic.listen(write);
+      const pulse = setInterval(() => response.write('\n'), 30_000); // so that nothing in between closes a quiet connection
+      response.on('close', () => {
+        stop();
+        clearInterval(pulse);
+      });
+      return;
+    }
+    reply(response, 404, { error: 'nothing here' });
   });
-  server.listen(port, host); return server;
+}
+
+function reply(response: ServerResponse, status: number, body: object): void {
+  response.writeHead(status, { 'Content-Type': 'application/json', ...(status === 413 && { Connection: 'close' }) });
+  response.end(JSON.stringify(body));
+}
+
+async function read(request: IncomingMessage): Promise<string | undefined> {
+  const chunks: Buffer[] = [];
+  let size = 0;
+  for await (const chunk of request) {
+    size += chunk.length;
+    if (size > LONGEST) return undefined;
+    chunks.push(chunk);
+  }
+  return Buffer.concat(chunks).toString('utf8');
 }

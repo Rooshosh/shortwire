@@ -1,11 +1,44 @@
 {
   "name": "shortwire",
   "version": "0.1.0",
-  "description": "Run installed iPhone Shortcuts from coding agents",
+  "description": "Let your agent use your iPhone, without the screen: MCP server and CLI over Apple Shortcuts",
   "type": "module",
-  "engines": { "node": ">=20" },
-  "bin": { "shortwire": "dist/cli.js" },
-  "files": ["dist", "packs", "skills", "LICENSE", "DESIGN.md"],
-  "scripts": { "build": "tsc", "test": "npm run build && node --test test/*.test.js", "prepack": "npm run build" },
-  "devDependencies": { "@types/node": "^22.0.0", "typescript": "^5.6.0" }
+  "engines": {
+    "node": ">=20.3"
+  },
+  "bin": {
+    "shortwire": "dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "packs/catalog.json",
+    "skills"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "test": "tsc && node --test test/*.test.js",
+    "prepack": "tsc"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.6.0"
+  },
+  "license": "MIT",
+  "author": "Henrik Reusch",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Rooshosh/shortwire.git"
+  },
+  "keywords": [
+    "iphone",
+    "ios",
+    "shortcuts",
+    "mcp",
+    "mcp-server",
+    "ai-agents",
+    "claude-code",
+    "codex",
+    "ntfy",
+    "automation"
+  ]
 }
