@@ -21,7 +21,9 @@ Screen-driving tools (phonedriver, agent-iphone) tap what a person would tap. Th
   `jobs` and `answers`, so the phone and the computer do the same in both cases. Every request needs `X-Shortwire-Key`. Only the notification goes through ntfy.
 
 The phone gets everything from one line, pasted when the Shortcut is added:
-`{"v":1,"jobs":"https://ntfy.sh/<topic>-jobs/json?poll=1&since=","answers":"https://ntfy.sh/<topic>-answers","key":"…","relay_key":"…"}`. It puts the id of the last message, or `2m`, after `since=`.
+`{"v":1,"jobs":"https://ntfy.sh/<topic>-jobs/raw?poll=1&since=2m","answers":"https://ntfy.sh/<topic>-answers","key":"…","relay_key":"…"}`. It uses both addresses as they are.
+It has to be `/raw` (`text/plain`, one job a line) and not `/json`: Shortcuts takes ntfy's `application/x-ndjson` for a file and hands over its name, "json", instead of the text.
+Seen on iOS 27.0. An own relay must do the same.
 
 ntfy.sh gives each address 60 requests and then one every five seconds, 250 messages a day, and 4,096 bytes a message (longer ones become a file). So the computer waits over one
 open connection, a command costs two or three messages, and a job that is too long is refused before it is sent.

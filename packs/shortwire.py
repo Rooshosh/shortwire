@@ -1,0 +1,99 @@
+"""The Shortcut named Shortwire: a wake-up starts it, it fetches jobs, checks them, runs a pack and posts the answer.
+
+DESIGN.md has the messages. Two things about Shortcuts shape this file. An action that fails ends the whole run, and
+nothing can catch that, so whatever can be checked is checked first. And iOS runs one Shortcut once at a time, so a wake-up
+that arrives during a run is not needed: the run is still looking for jobs.
+"""
+from shortcut import NUMBER, Shortcut, dictionary, number, rows, text, var
+
+NAME = 'Shortwire'
+NTFY = {'BundleIdentifier': 'io.heckel.ntfy', 'Name': 'ntfy', 'TeamIdentifier': 'YXQ4AMS4B4'}
+WAKE_TITLE = 'shortwire'
+CLOCK_SLACK = 120       # seconds a job's time may be off
+LOOKS = 5               # looks without a job before it stops, each a second further apart: 10 s of waiting in all
+KEPT = 3700             # characters of ids remembered, a hundred of them, so a job that comes twice runs once
+SEEN = 'shortwire-seen'
+QUESTION = 'Paste the setup line that "shortwire setup" shows on your computer. It starts with { and ends with }.'
+
+
+def dispatcher(setup_line=''):
+    s = Shortcut(NAME)
+    s.automation('WFNotificationTrigger', SelectedApps=NTFY, Conditions=rows(('Title', 0, {'Title': WAKE_TITLE})))
+
+    s.section = 'setup'
+    line = s.text(setup_line)
+    s.ask_at_import('WFTextActionText', QUESTION)
+    setup = s.set('setup', s.do('detect.dictionary', 'Dictionary', WFInput=line))
+    s.set('installed', s.text('\n', s.do('getmyworkflows', 'My Shortcuts'), '\n'))
+    s.set('idle', s.do('number', 'Number', WFNumberActionNumber=0))
+
+    with s.times(200):
+        s.section = 'fetch'
+        page = s.do('downloadurl', 'Contents of URL', WFURL=text(setup.key('jobs')), WFHTTPMethod='GET', ShowHeaders=True, WFHTTPHeaders=_headers())
+        s.set('idle', s.do('math', 'Calculation Result', WFInput=var('idle'), WFMathOperation='+', WFMathOperand=1))
+        with s.each(s.do('text.split', 'Split Text', text=text(page), WFTextSeparator='New Lines')) as line:
+            with s.if_(line, 'contains', '"sig"'):
+                s.set('job', s.do('detect.dictionary', 'Dictionary', WFInput=s.text(line)))
+                _handle(s, var('job'))
+        s.section = 'wait'
+        with s.if_(var('idle'), '>', LOOKS - 1):
+            s.do('exit')
+        s.do('delay', WFDelayTime=var('idle'))
+    return s
+
+
+def _headers():
+    # Empty with ntfy. With an own relay it is the key; the signing key never goes to a server that is not the user's.
+    return dictionary({'X-Shortwire-Key': var('setup').key('relay_key')})
+
+
+def _handle(s, job):
+    """Run one job, unless it has been run before."""
+    s.section = 'check'
+    ident = s.text(job.key('id'))
+    seen = s.text(s.do('getstoredcontent', 'Stored Content', WFStoredContentKey=SEEN))
+    with s.if_(s.text(seen, '\n', var('refused')), 'does not contain', ident):
+        name = s.text(job.key('run'))
+        _check(s, job, ident, name)
+        s.section = 'run'
+        with s.if_(var('problem'), 'is not', 'none') as refused:
+            s.set('refused', s.text(var('refused'), '\n', ident))      # not stored: anyone can fill that with junk
+            s.set('answer', _failure(s, var('problem')))
+            refused.otherwise()
+            # Remembered before it runs: if the run dies halfway, the next wake-up must not do the same thing again.
+            newest = s.do('text.match', 'Matches', text=text(ident, '\n', seen), WFMatchTextPattern=r'\A[\s\S]{1,%d}' % KEPT)
+            s.do('setstoredcontent', WFStoredContentKey=SEEN, WFInput=text(newest))
+            made = s.text(s.do('runworkflow', 'Shortcut Result', WFWorkflowName=text(name), WFInput=s.text(job.key('args'))))
+            with s.if_(made, 'contains', '"ok"') as answered:
+                s.set('answer', s.do('detect.dictionary', 'Dictionary', WFInput=made))
+                answered.otherwise()
+                s.set('answer', _failure(s, text(name, ' ended without an answer. Its pack may be older than the command.')))
+        s.section = 'answer'
+        full = s.do('setvalueforkey', 'Dictionary', WFDictionary=var('answer'), WFDictionaryKey='id', WFDictionaryValue=text(ident))
+        s.do('downloadurl', 'Contents of URL', WFURL=text(var('setup').key('answers')), WFHTTPMethod='POST', ShowHeaders=True,
+             WFHTTPHeaders=_headers(), WFHTTPBodyType='File', WFRequestVariable=s.text(full))
+        s.set('idle', s.do('number', 'Number', WFNumberActionNumber=0))
+
+
+def _failure(s, why):
+    return s.do('dictionary', 'Dictionary', WFItems=dictionary({'v': number(1), 'ok': False, 'error': why}))
+
+
+def _check(s, job, ident, name):
+    """Leave "none" or what is wrong in the variable `problem`. The last check wins, so the signature comes last."""
+    s.set('problem', s.text('none'))
+    with s.if_(var('installed'), 'does not contain', text('\n', name, '\n')):
+        s.set('problem', s.text(name, ' is not on this phone. Add that pack first.'))
+    with s.if_(name, 'begins with', NAME + ' ') as ours:
+        ours.otherwise()
+        s.set('problem', s.text('Shortwire runs only Shortcuts whose name begins with "Shortwire ".'))
+    now = s.do('date', 'Date', WFDateActionMode='Current Date').as_(NUMBER)      # a date read as a number is Unix time
+    age = s.do('math', 'Calculation Result', WFInput=now, WFMathOperation='-', WFMathOperand=job.key('t').as_(NUMBER))
+    age = s.do('round', 'Rounded Number', WFInput=age)
+    for condition, limit in ('>', CLOCK_SLACK), ('<', -CLOCK_SLACK):
+        with s.if_(age, condition, limit):
+            s.set('problem', s.text('By the clock of this phone the job is ', age, ' seconds old. Set both clocks to automatic time.'))
+    key = var('setup').key('key')
+    signed = s.text(key, '\n', ident, '\n', job.key('t'), '\n', name, '\n', job.key('args'), '\n', key)
+    with s.if_(s.do('hash', 'Hash', WFInput=signed, WFHashType='SHA256'), 'is not', text(job.key('sig'))):
+        s.set('problem', s.text('Wrong signature: the phone and the computer have different keys. Run "shortwire setup" and add Shortwire to the phone again.'))
