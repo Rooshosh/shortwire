@@ -14,6 +14,14 @@ from shortcut import Shortcut, dictionary, number, text, truth, var  # noqa: E40
 
 EVERYTHING = [shortwire.dispatcher(), *build.packs(untested=True)]
 
+# iOS adds a shared Shortcut only if it allows every action in it. These it refused, on 28 December 2026 in iOS 27.0, with the words
+#   Refusing to import shortcut with reasons: [WorkflowKit.WFShortcutSharingRejectionReason.nonAllowlistedAction(actionIdentifier: "...")]
+# in the log of Shortcuts. simulate.py cannot notice: it writes to the library directly. Add what you find.
+REFUSED = {
+    'com.apple.reminders.ListEntity',                               # find reminder lists
+    'com.apple.ShortcutsActions.PlayMusicTopHitAction',             # play music by name
+}
+
 
 def parameters(shortcut):
     return [a['WFWorkflowActionParameters'] for a in shortcut.actions]
@@ -173,11 +181,11 @@ class Catalog(unittest.TestCase):
                 self.assertNotEqual(argument['name'], 'command')
 
     def test_nothing_that_ios_refuses_to_import(self):
-        """iOS adds a shared Shortcut only if it allows every action in it, and names the others in its log. Only adding the
-        signed file shows this: simulate.py writes to the library and skips the check."""
-        refused = {'com.apple.reminders.ListEntity', 'com.apple.ShortcutsActions.PlayMusicTopHitAction'}
         for s in EVERYTHING:
-            self.assertFalse(refused & {a['WFWorkflowActionIdentifier'] for a in s.actions}, s.name)
+            for action in s.actions:
+                app_action = action['WFWorkflowActionParameters'].get('AppIntentDescriptor', {})
+                names = {action['WFWorkflowActionIdentifier'], f"{app_action.get('BundleIdentifier')}.{app_action.get('AppIntentIdentifier')}"}
+                self.assertFalse(names & REFUSED, s.name)
 
     def test_nothing_sends_calls_deletes_or_pays(self):
         for s in EVERYTHING:

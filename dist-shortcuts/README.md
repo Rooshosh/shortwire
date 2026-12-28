@@ -14,7 +14,7 @@ python3 packs/check_signed.py
 It opens each file with the certificate inside it, builds the same Shortcut from the source and compares the two, action by action. "the same" means that nothing else is in
 the file. Three fields are left out of the comparison because Apple's tool writes them: its version number and two empty settings.
 
-You can also look on the phone before you add one: tap the picture of the Shortcut on the page with "Add Shortcut".
+You can also look on the phone before you add one: on the page with "Add Shortcut", press the ··· on the picture, and iOS lists every action.
 
 ## Do not rename them
 

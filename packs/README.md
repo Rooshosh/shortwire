@@ -16,7 +16,8 @@ An iPhone adds only signed files. Do not rename them: the file name becomes the 
 
 - **A new command:** add it to a file in `commands/`, run it with `simulate.py --untested --record`, run `build.py`. Only what is
   in `tested.json` gets into a pack and the catalog. `UNTESTED.md` lists the rest.
-- **After signing, add the file once by hand** in a simulator or on a phone. iOS refuses some actions in shared Shortcuts, and `simulate.py` does not notice.
+- **A command counts as tested only when its pack was also added as a signed file**, by hand, in a simulator or on a phone. iOS refuses some actions in shared
+  Shortcuts, and `simulate.py` does not notice. `REFUSED` in `test_packs.py` has the ones we know.
 - **iOS remembers "Always Allow" for one action.** Each action's id comes from the command it is in, so an edit
   in one command does not bring back questions about another. Renaming a command does.
 - **A failed action ends the whole run and shows a notification.** Shortcuts cannot catch it. So check first, and answer with `p.fail`.

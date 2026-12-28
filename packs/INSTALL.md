@@ -13,6 +13,9 @@ The taps are counted for a phone that already has ntfy, without going from one a
 3. **Edit**, then the small arrow after "ntfy", then switch **Automation** on. It arrives switched off. Leave **Notify** off. 3 taps.
 4. Press the **play button** at the bottom right. Shortwire asks for the setup line: hold a finger on the field, **Paste**, **Done**, **OK**. iOS asks:
    Allow "Shortwire" to connect to your server? **Allow**. 6 taps.
+
+   <img src="../docs/install/1-automation-off.png" width="230" alt="Shortwire in the editor, with Automation switched off"> <img src="../docs/install/2-automation-on.png" width="230" alt="The same with Automation switched on"> <img src="../docs/install/3-paste.png" width="230" alt="Shortwire asks for the setup line">
+
 5. **The packs you want:** **Add** on the page, then **Add Shortcut**. 2 taps each.
 6. **Press the play button on Shortwire Places, Shortwire Reminders and Shortwire Calendar once each**, in the list of all Shortcuts, and answer what iOS asks. Without a
    command they only look up where the phone is, one reminder or one event, and show nothing. For Places iOS asks two things: Allow "Shortcuts" to use your location?
