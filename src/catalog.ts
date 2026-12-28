@@ -22,21 +22,15 @@ export interface Command {
   tested: string[];
 }
 
-export interface Pack {
-  id: string;
-  shortcut: string;
-  title: string;
-  file: string;
-}
-
 export type Values = Record<string, string | number | boolean>;
 
 export class Catalog {
-  constructor(readonly packs: Pack[], readonly commands: Command[]) {}
+  /** `shortcut` is the one on the phone that holds all the commands. */
+  constructor(readonly shortcut: string, readonly commands: Command[]) {}
 
   static async load(file = process.env.SHORTWIRE_CATALOG ?? new URL('../packs/catalog.json', import.meta.url)): Promise<Catalog> {
-    const { packs, commands } = JSON.parse(await readFile(file, 'utf8'));
-    return new Catalog(packs, commands);
+    const { shortcut, commands } = JSON.parse(await readFile(file, 'utf8'));
+    return new Catalog(shortcut, commands);
   }
 
   /** Commands whose name, pack or description has every word of the filter. */
@@ -53,12 +47,6 @@ export class Catalog {
     if (command) return command;
     const near = this.search(name.split('.')[0]).slice(0, 5).map(c => c.name);
     throw new Error(`There is no command called "${name}".` + (near.length ? ` Close: ${near.join(', ')}.` : ' See: shortwire list'));
-  }
-
-  shortcutFor(command: Command): string {
-    const pack = this.packs.find(p => p.id === command.pack);
-    if (!pack) throw new Error(`The catalog has no pack "${command.pack}".`);
-    return pack.shortcut;
   }
 }
 

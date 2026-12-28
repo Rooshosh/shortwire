@@ -30,13 +30,13 @@ test('the page refuses a link that somebody has changed', () => {
   }
 });
 
-test('the page allows its own script and nothing else, and every pack in it exists', () => {
+test('the page allows its own script and nothing else, and both Shortcuts in it exist', () => {
   const policy = page.match(/Content-Security-Policy" content="([^"]+)"/)[1];
   assert.ok(policy.startsWith("default-src 'none'"));
   assert.ok(policy.includes(`'sha256-${createHash('sha256').update(script).digest('base64')}'`), 'the script changed: put its new SHA-256 in the policy');
   const listed = JSON.parse(page.match(/id="list">([\s\S]*?)<\/script>/)[1]);
-  const { packs } = JSON.parse(readFileSync(new URL('packs/catalog.json', root)));
-  assert.deepEqual(listed.map(one => one.name).sort(), ['Shortwire', ...packs.map(pack => pack.shortcut)].sort());
+  const { shortcut } = JSON.parse(readFileSync(new URL('packs/catalog.json', root)));
+  assert.deepEqual(listed.map(one => one.name).sort(), ['Shortwire', shortcut].sort());
   for (const one of listed) {
     assert.ok(existsSync(new URL(`dist-shortcuts/${encodeURIComponent(one.file)}`, root)), one.file);
     assert.match(one.link, /^(https:\/\/www\.icloud\.com\/shortcuts\/[0-9a-f]{32})?$/);

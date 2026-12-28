@@ -14,7 +14,6 @@ import sys
 import tempfile
 
 import build
-import shortwire
 
 # Apple's tool writes its own version, and these two when they are missing.
 BY_APPLE = {'WFWorkflowHasOutputFallback': False, 'WFQuickActionSurfaces': []}
@@ -34,7 +33,7 @@ def unpack(file, work):
 
 def main():
     folder = Path(sys.argv[1]) if len(sys.argv) > 1 else build.HERE.parent / 'dist-shortcuts'
-    source = {build.file_name(s): s.plist() for s in [shortwire.dispatcher(), *build.packs(untested=folder.name == 'untested')]}
+    source = {build.file_name(s): s.plist() for s in build.shortcuts(untested=folder.name == 'untested')}
     wrong = sorted(set(source) ^ {f.name for f in folder.glob('*.shortcut')})
     for name in wrong:
         print('ONLY ON ONE SIDE ', name)

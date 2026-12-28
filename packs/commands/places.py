@@ -58,5 +58,5 @@ def make(only):
 
     @p.command('directions', 'change', 'Show the way to a place in Maps.', TO, BY, unlocked=True)
     def _():
-        p.do('getdirections', WFDestination=text(p.arg('to')), WFGetDirectionsActionMode=p.arg('by'), WFGetDirectionsActionApp='Maps')
+        p.do('getdirections', WFDestination=text(the_place()), WFGetDirectionsActionMode=p.arg('by'), WFGetDirectionsActionApp='Maps')
     return p

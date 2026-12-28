@@ -40,7 +40,7 @@ for (const kind of ['ntfy', 'own relay']) {
     const { phone, device } = await start(kind);
     assert.deepEqual(await phone.run('battery', {}), { level: 81, charging: false });
     assert.equal(await phone.run('volume', { level: '30' }), '30');
-    assert.deepEqual(device.ran[1], { shortcut: 'Shortwire Device', command: 'volume', args: { level: 30 } });
+    assert.deepEqual(device.ran[1], { shortcut: 'Shortwire Commands', command: 'volume', args: { level: 30 } });
   });
 
   test(`${kind}: several at once each get their own answer`, async () => {

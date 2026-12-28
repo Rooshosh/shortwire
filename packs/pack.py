@@ -1,4 +1,4 @@
-"""A pack: one Shortcut that holds several commands. The job's arguments say which one with "command"."""
+"""A pack: commands that belong together. The job's arguments say which one with "command". build.py puts all packs in one Shortcut."""
 from shortcut import INPUT, NUMBER, TEXT, Shortcut, dictionary, rows, text, var
 
 IS, CONTAINS, BETWEEN = 4, 99, 1003         # operators in the filter of a Find action
@@ -40,7 +40,6 @@ class Pack(Shortcut):
         self.section = 'tapped'
         with self.if_(self.arg('command'), 'has no value'):
             write()
-            self.do('exit')
         self.section = ''
 
     # Arguments, inside a command

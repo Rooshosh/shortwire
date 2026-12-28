@@ -9,14 +9,11 @@ AirPods or phone line, and refuses some settings. To try them on a phone:
 
 ## Shortwire Device
 
-- `network`: Wi-Fi details give an error
 - `low-power`: "There was a problem setting Low Power Mode"
 - `vibrate`: "not compatible with this iPhone"
 
 ## Shortwire Display
 
-- `brightness`: always 0
-- `brightness.set`: "There was a problem setting the brightness"
 - `night-shift`: "This display does not support Night Shift"
 - `true-tone`: an error
 - `always-on`: on worked, off never came back
@@ -24,7 +21,6 @@ AirPods or phone line, and refuses some settings. To try them on a phone:
 
 ## Shortwire Audio
 
-- `volume`: always 0
 - `volume.set`: ran, but the volume cannot be read back
 - `volume.ringtone`: not run
 - `volume.alarm`: not run
@@ -44,24 +40,9 @@ AirPods or phone line, and refuses some settings. To try them on a phone:
 
 ## Shortwire Clock (the simulator has no Clock app)
 
-- `timer`
-- `timer.left`
-- `timer.pause`
-- `timer.resume`
-- `timer.cancel`
-- `stopwatch.start`
-- `stopwatch.stop`
-- `stopwatch.reset`
-- `alarms`
-- `alarm.add`
-- `alarm.switch`
 
 ## Shortwire Notes (the simulator has no Notes app)
 
-- `notes.find`
-- `note.read`
-- `note.add`
-- `note.append`
 
 ## Also to look at on a phone
 

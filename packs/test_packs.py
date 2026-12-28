@@ -12,7 +12,7 @@ import build  # noqa: E402
 import shortwire  # noqa: E402
 from shortcut import Shortcut, dictionary, number, text, truth, var  # noqa: E402
 
-EVERYTHING = [shortwire.dispatcher(), *build.packs(untested=True)]
+EVERYTHING = build.shortcuts(untested=True)
 
 # iOS adds a shared Shortcut only if it allows every action in it. These it refused, on 28 December 2026 in iOS 27.0, with the words
 #   Refusing to import shortcut with reasons: [WorkflowKit.WFShortcutSharingRejectionReason.nonAllowlistedAction(actionIdentifier: "...")]
@@ -42,7 +42,7 @@ def references(value):
 
 class Generated(unittest.TestCase):
     def test_same_source_gives_the_same_bytes(self):
-        for first, second in zip(EVERYTHING, [shortwire.dispatcher(), *build.packs(untested=True)]):
+        for first, second in zip(EVERYTHING, build.shortcuts(untested=True)):
             self.assertEqual(first.file(), second.file(), first.name)
 
     def test_files_can_be_read_back(self):
@@ -93,6 +93,14 @@ class Generated(unittest.TestCase):
         self.assertLess(ids(['state']), ids(['battery', 'state']))
 
 
+    def test_two_shortcuts_hold_everything(self):
+        self.assertEqual([s.name for s in EVERYTHING], ['Shortwire', 'Shortwire Commands'])
+        strings = {p['WFConditionalActionString'] for p in parameters(EVERYTHING[1]) if isinstance(p.get('WFConditionalActionString'), str)}
+        self.assertLessEqual({c['name'] for p in build.packs(untested=True) for c in p.commands}, strings)
+        for q in EVERYTHING[1].questions:
+            self.assertIn('Listening', str(EVERYTHING[1].actions[q['ActionIndex']]))
+
+
 class Shape(unittest.TestCase):
     def test_variables_in_text_are_counted_as_apple_does(self):
         made = text('\U0001f600', var('a'), ' and ', var('b'))['Value']
@@ -112,7 +120,8 @@ class Shape(unittest.TestCase):
 
 class Shortwire(unittest.TestCase):
     def test_asks_only_a_person(self):
-        """Everything that waits for an answer is in the branch for a tap, never where a notification can lead."""
+        """Everything that waits for an answer is in the branch for a tap, never where a notification can lead. The one exception
+        needs a setup line as input, and that Shortwire has none yet."""
         depth, tapped = 0, None
         for action in shortwire.dispatcher().actions:
             kind, p = action['WFWorkflowActionIdentifier'].split('.')[-1], action['WFWorkflowActionParameters']
@@ -121,7 +130,9 @@ class Shortwire(unittest.TestCase):
                     tapped = p['GroupingIdentifier']
                 if p['GroupingIdentifier'] == tapped:
                     depth = p['WFControlFlowMode']      # 0 woken, 1 tapped, 2 both
-            if kind in ('ask', 'alert', 'choosefromlist'):
+            if kind == 'alert' and p['WFAlertActionCancelButtonShown']:
+                self.assertEqual(depth, 0)
+            elif kind in ('ask', 'alert', 'choosefromlist'):
                 self.assertEqual(depth, 1, kind)
         self.assertEqual(depth, 2)
 
@@ -138,11 +149,25 @@ class Shortwire(unittest.TestCase):
         self.assertFalse(re.search(pattern, '\nShortwire Device\nShortwire Device 2\nMy Shortwire Device\n'))
 
     def test_what_counts_as_a_setup_line(self):
-        [pattern] = [p['WFMatchTextPattern'] for p in parameters(shortwire.dispatcher()) if 'https' in str(p.get('WFMatchTextPattern', ''))]
+        [pattern] = [p['WFMatchTextPattern'] for p in parameters(shortwire.dispatcher()) if ' | ' in str(p.get('WFMatchTextPattern', '')).replace('\\|', '|')]
         good = 'https://ntfy.sh/sw-1-jobs/raw?poll=1&since=2m | https://ntfy.sh/sw-1-answers | ' + 'k' * 64 + ' |'
         self.assertTrue(re.match(pattern, good))
         for bad in ' |  |  |', good.replace('k', ''), good.replace('https://ntfy.sh/sw-1-answers', ''), 'x' + good:
             self.assertFalse(re.match(pattern, bad), bad)
+
+    def test_a_link_can_only_set_up_what_has_no_line_yet(self):
+        actions = [(a['WFWorkflowActionIdentifier'].split('.')[-1], a['WFWorkflowActionParameters']) for a in shortwire.dispatcher().actions]
+        at = next(i for i, (kind, p) in enumerate(actions) if kind == 'alert')
+        open_ = [p for kind, p in actions[:at] if kind == 'conditional' and p['WFControlFlowMode'] == 0]
+        self.assertEqual([p['WFCondition'] for p in open_], [100, 101, 100])         # input, no line, a line in the input
+        self.assertIn("'line'", str(open_[1]['WFInput']))
+        self.assertTrue(actions[at][1]['WFAlertActionCancelButtonShown'])
+
+    def test_what_a_link_may_hold(self):
+        good = '{"v":1,"jobs":"https://ntfy.sh/sw-1-jobs/raw?poll=1&since=2m","answers":"https://ntfy.sh/sw-1-answers?firebase=no","key":"' + 'a' * 64 + '","relay_key":"b"}'
+        self.assertTrue(re.match(shortwire.LINE, good))
+        for bad in '', 'shortwire', good[:-1], good.replace('https://ntfy.sh/sw-1-jobs', 'file:///x'), good.replace('a' * 64, 'a'), 'x' + good:
+            self.assertFalse(re.match(shortwire.LINE, bad), bad)
 
     def test_starts_from_ntfy_only(self):
         [automation] = shortwire.dispatcher().automations

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-NAyD/ep8klD32PqG4Upe6divhnyxu/2QSh/NgWMwYBw='; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-UqdtW3gJ5s/zQs4ar7KrVODKDHc4db6a7h39Oqtyli8='; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
@@ -11,15 +11,8 @@
 <!-- What the buttons open: the iCloud link, or the signed file while "link" is empty. Fill in the links here and nowhere else. -->
 <script type="application/json" id="list">
 [
-  {"name": "Shortwire",           "link": "", "file": "Shortwire.shortcut",           "does": "Gets your agent's commands and runs them. Needed."},
-  {"name": "Shortwire Device",    "link": "", "file": "Shortwire Device.shortcut",    "does": "Battery, state, model, time, orientation lock. \"shortwire doctor\" needs it."},
-  {"name": "Shortwire Display",   "link": "", "file": "Shortwire Display.shortcut",   "does": "Light and dark mode."},
-  {"name": "Shortwire Audio",     "link": "", "file": "Shortwire Audio.shortcut",     "does": "Say something aloud, play a sound."},
-  {"name": "Shortwire Focus",     "link": "", "file": "Shortwire Focus.shortcut",     "does": "Which Focus is on, Do Not Disturb on and off."},
-  {"name": "Shortwire Reminders", "link": "", "file": "Shortwire Reminders.shortcut", "does": "Find, add, move and tick off reminders.", "play": true},
-  {"name": "Shortwire Calendar",  "link": "", "file": "Shortwire Calendar.shortcut",  "does": "Find and add events.", "play": true},
-  {"name": "Shortwire Places",    "link": "", "file": "Shortwire Places.shortcut",    "does": "Where the phone is, weather, places nearby, travel time.", "play": true},
-  {"name": "Shortwire Apps",      "link": "", "file": "Shortwire Apps.shortcut",      "does": "Open apps and links, clipboard, notify, ask you a question."}
+  {"name": "Shortwire",          "link": "https://www.icloud.com/shortcuts/7482a85b8e694d408f93d93ae583c70d", "file": "Shortwire.shortcut"},
+  {"name": "Shortwire Commands", "link": "https://www.icloud.com/shortcuts/c516cec0403f43d593a799d774aa6d6a", "file": "Shortwire Commands.shortcut"}
 ]
 </script>
 
@@ -42,14 +35,11 @@ ol > li { counter-increment: step; position: relative; background: var(--card); 
 ol > li::before { content: counter(step); position: absolute; left: 1rem; top: .95rem; width: 1.55rem; height: 1.55rem; border-radius: 50%; background: var(--text); color: var(--card); font-size: .85rem; font-weight: 600; display: grid; place-items: center }
 .button { display: inline-block; min-height: 44px; padding: .58rem 1.1rem; border: 0; border-radius: 999px; background: var(--act); color: var(--on-act); font: inherit; font-weight: 600; text-decoration: none; cursor: pointer }
 .button:active { opacity: .7 }
+.link { padding: 0; border: 0; background: none; color: var(--act); font: inherit; text-decoration: underline; cursor: pointer }
 code { font: .86em/1.4 ui-monospace, Menlo, monospace; overflow-wrap: anywhere }
 .value { display: block; word-break: break-all; background: var(--back); border-radius: 10px; padding: .55rem .7rem; margin: 0 0 .6rem }
 a { color: var(--act) }
-.pack { display: grid; grid-template-columns: 1fr auto; gap: .1rem .8rem; align-items: center; padding: .8rem 0; border-top: 1px solid var(--line) }
-.pack:last-of-type { border-bottom: 1px solid var(--line); margin-bottom: .8rem }
-.pack b, .pack span { grid-column: 1 }
-.pack .button { grid-column: 2; grid-row: 1 / span 2 }
-#packs-only { margin: 1.6rem 0; padding: 1rem; background: var(--card); border: 1px solid var(--line); border-radius: 16px }
+#no-code { margin: 1.6rem 0; padding: 1rem; background: var(--card); border: 1px solid var(--line); border-radius: 16px }
 #bad { color: var(--bad); font-weight: 600 }
 [hidden] { display: none !important }
 </style>
@@ -61,7 +51,7 @@ a { color: var(--act) }
 <p>Lets the coding agent on your computer use this phone. You need iOS 27 or later.</p>
 <p id="bad" hidden>This link is not complete, so it was not used. Scan the code on your computer again.</p>
 
-<div id="packs-only" class="without">
+<div id="no-code" class="without">
   <h2>Start on your computer</h2>
   <code class="value">npx shortwire setup</code>
   <p class="soft">It shows a code. Scan it with this phone, and this page opens again with your own setup in it.</p>
@@ -80,45 +70,37 @@ a { color: var(--act) }
     <button class="button" data-copy="topic">Copy topic</button>
   </li>
   <li>
-    <h2>Copy your setup line</h2>
-    <p>Shortwire asks for it in step 5.</p>
-    <button class="button" data-copy="line">Copy setup line</button>
-    <p class="soft after">It holds the key to your phone. It stays on this phone: this page sends nothing anywhere.</p>
+    <h2>Add two Shortcuts</h2>
+    <p>The first holds everything an agent can do here. The second takes its commands.</p>
+    <a class="button" data-add="Shortwire Commands">Add Shortwire Commands</a>
+    <a class="button" data-add="Shortwire">Add Shortwire</a>
+    <p class="after">Shortwire opens when it is added. Press the small arrow after "ntfy" and turn <b>Enabled</b> on.</p>
   </li>
   <li>
-    <h2>Add Shortwire</h2>
-    <p id="shortwire-does"></p>
-    <a class="button" id="shortwire">Add Shortwire</a>
+    <h2>Connect it to your computer</h2>
+    <p>Press this, then <b>OK</b>. When iOS asks whether Shortwire may connect or run another shortcut, press <b>Allow</b>.</p>
+    <a class="button" id="connect">Connect Shortwire</a>
+    <p class="soft after">This hands Shortwire the key to your phone. It stays on this phone: the page sends nothing anywhere.
+      If nothing happens, <button class="link" data-copy="line">copy the setup line</button>, press the play button on Shortwire and paste it.</p>
   </li>
   <li>
-    <h2>Switch it on and start it</h2>
-    <p>In the Shortcuts app, with Shortwire open:</p>
-    <ul>
-      <li>Press <b>Edit</b>, then the small arrow after "ntfy", and turn <b>Enabled</b> on (called <b>Automation</b> in iOS 27.0).</li>
-      <li>Press the play button at the bottom right.</li>
-      <li>Hold a finger on the field, <b>Paste</b>, <b>Done</b>, <b>OK</b>.</li>
-      <li>If iOS asks whether Shortwire may connect, press <b>Allow</b>.</li>
-    </ul>
-  </li>
-  <li>
-    <h2>Add the packs you want</h2>
-    <p>What you leave out, no agent can do.</p>
-    <div class="packs"></div>
+    <h2>Location, calendar and reminders</h2>
+    <p>iOS asks about these only while you are looking. Skip this if your agent does not need them.</p>
+    <a class="button" href="shortcuts://run-shortcut?name=Shortwire%20Commands">Answer now</a>
   </li>
   <li>
     <h2>Back to your computer</h2>
     <code class="value">npx shortwire doctor</code>
-    <p>While it waits, press the play button on <b>Shortwire</b> and choose <b>Look for commands now</b>. If iOS asks whether Shortwire may run another shortcut, press <b>Allow</b>.</p>
+    <p>It tells you whether everything works. The first time your agent asks for something new, iOS may ask whether Shortwire may send it: <b>Always Allow</b>.</p>
   </li>
 </ol>
 
 <div class="without">
-  <h2>What it can do</h2>
-  <p>Each pack is one Shortcut. What you leave out, no agent can do.</p>
-  <div class="packs"></div>
+  <h2>Already set up, and here for a newer version?</h2>
+  <p>Press the button, then <b>Replace</b>. Afterwards delete "Shortwire Commands 2" in the Shortcuts app: that is the old one.</p>
+  <a class="button" data-add="Shortwire Commands">Add Shortwire Commands</a>
 </div>
 
-<p class="soft">Newer version of something you have? Delete the old one in the Shortcuts app first, then add the new one. With two of the same name iOS runs neither.</p>
 <p class="soft">Would you rather check what you add? These are the same as <a href="https://github.com/Rooshosh/shortwire/tree/main/dist-shortcuts">signed files</a>, and <a href="https://github.com/Rooshosh/shortwire/tree/main/packs">the source</a> they are made from. <a href="https://github.com/Rooshosh/shortwire">shortwire on GitHub</a></p>
 <noscript><p>The buttons on this page need JavaScript. The files are on GitHub, at the link above.</p></noscript>
 </main>
@@ -172,6 +154,7 @@ function show(own) {
   for (const one of document.querySelectorAll('.without')) one.hidden = Boolean(own);
   if (!own) return;
   copies = { topic: own.t, line: setupLine(own) };
+  find('connect').href = 'shortcuts://run-shortcut?name=Shortwire&input=text&text=' + encodeURIComponent(copies.line);
   find('topic').textContent = own.t;
   find('other-server').hidden = !own.n;
   find('server').textContent = own.n || '';
@@ -192,25 +175,7 @@ function start() {
   show(own);
 }
 
-function make(tag, text, className) {
-  const element = document.createElement(tag);
-  element.textContent = text;
-  if (className) element.className = className;
-  return element;
-}
-
-for (const place of document.querySelectorAll('.packs')) {
-  for (const one of list.slice(1)) {
-    const row = make('div', '', 'pack');
-    const add = make('a', 'Add', 'button');
-    add.href = open(one);
-    add.setAttribute('aria-label', 'Add ' + one.name);
-    row.append(make('b', one.name.replace('Shortwire ', '')), make('span', one.does + (one.play ? ' Then press its play button once in the Shortcuts app and answer what iOS asks.' : ''), 'soft'), add);
-    place.append(row);
-  }
-}
-find('shortwire').href = open(list[0]);
-find('shortwire-does').textContent = list[0].does;
+for (const button of document.querySelectorAll('[data-add]')) button.href = open(list.find(one => one.name === button.dataset.add));
 
 document.addEventListener('click', async event => {
   const button = event.target.closest('[data-copy]');

@@ -1,6 +1,6 @@
 """Timers, alarms and the stopwatch in Apple's Clock app."""
 from pack import Pack, arg
-from shortcut import quantity, text, truth
+from shortcut import number, quantity, text, truth
 
 CLOCK, ALARM = 'com.apple.mobiletimer', 'com.apple.mobiletimer-framework.MobileTimerIntents.'
 
@@ -15,9 +15,11 @@ def make(only):
     def _():
         p.intent(CLOCK, 'INCreateTimerIntent', _action='is.workflow.actions.timer.start', _title='Clock', WFDuration=quantity(p.number('minutes'), 'min'))
 
-    @p.command('timer.left', 'read', 'Time left on the timer.')
+    @p.command('timer.left', 'read', 'Seconds left on the timer.')
     def _():
-        p.give(p.intent(CLOCK, 'GetCurrentTimerDetailsIntent', _title='Clock'))
+        # Rounding makes a number of it. As text it follows the language of the phone, such as "5 398,483 sec".
+        left = p.intent(CLOCK, 'GetCurrentTimerDetailsIntent', _title='Clock')
+        p.give_fields(seconds=number(p.do('round', 'Rounded Number', WFInput=left)))
 
     for name, does, action in (('timer.pause', 'Pause the timer.', 'PauseTimerIntent'), ('timer.resume', 'Resume the timer.', 'ResumeTimerIntent'),
                                ('timer.cancel', 'Cancel the timer.', 'CancelTimerIntent'), ('stopwatch.start', 'Start the stopwatch.', 'StartStopwatchIntent'),

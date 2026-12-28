@@ -39,7 +39,7 @@ export class Phone {
 
   async run(name: string, given: Record<string, unknown>, { timeout = 40, signal }: Options = {}): Promise<unknown> {
     const command = this.catalog.find(name);
-    const job = makeJob(this.key, this.catalog.shortcutFor(command), { command: name, ...check(command, given) });
+    const job = makeJob(this.key, this.catalog.shortcut, { command: name, ...check(command, given) });
 
     const done = new AbortController();
     const late = AbortSignal.timeout(timeout * 1000);

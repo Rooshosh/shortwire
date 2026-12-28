@@ -1,116 +1,207 @@
 {
+ "alarm.add": [
+  "iPad, iPadOS 27.3.1"
+ ],
+ "alarm.switch": [
+  "iPad, iPadOS 27.3.1"
+ ],
+ "alarms": [
+  "iPad, iPadOS 27.3.1"
+ ],
  "app": [
+  "iPad, iPadOS 27.3.1",
   "simulator, iOS 27.0"
  ],
  "app.open": [
+  "iPad, iPadOS 27.3.1",
   "simulator, iOS 27.0"
  ],
  "appearance": [
+  "iPad, iPadOS 27.3.1",
   "simulator, iOS 27.0"
  ],
  "ask": [
+  "iPad, iPadOS 27.3.1",
   "simulator, iOS 27.0"
  ],
  "battery": [
+  "iPad, iPadOS 27.3.1",
   "simulator, iOS 27.0"
  ],
+ "brightness": [
+  "iPad, iPadOS 27.3.1"
+ ],
+ "brightness.set": [
+  "iPad, iPadOS 27.3.1"
+ ],
  "choose": [
+  "iPad, iPadOS 27.3.1",
   "simulator, iOS 27.0"
  ],
  "clipboard": [
+  "iPad, iPadOS 27.3.1",
   "simulator, iOS 27.0"
  ],
  "clipboard.set": [
+  "iPad, iPadOS 27.3.1",
   "simulator, iOS 27.0"
  ],
  "device-info": [
+  "iPad, iPadOS 27.3.1",
   "simulator, iOS 27.0"
  ],
  "directions": [
   "simulator, iOS 27.0"
  ],
  "distance": [
+  "iPad, iPadOS 27.3.1",
   "simulator, iOS 27.0"
  ],
  "do-not-disturb": [
   "simulator, iOS 27.0"
  ],
  "event.add": [
+  "iPad, iPadOS 27.3.1",
   "simulator, iOS 27.0"
  ],
  "events": [
+  "iPad, iPadOS 27.3.1",
   "simulator, iOS 27.0"
  ],
  "events.between": [
+  "iPad, iPadOS 27.3.1",
   "simulator, iOS 27.0"
  ],
  "events.find": [
+  "iPad, iPadOS 27.3.1",
   "simulator, iOS 27.0"
  ],
  "focus": [
+  "iPad, iPadOS 27.3.1",
   "simulator, iOS 27.0"
  ],
  "home-screen": [
+  "iPad, iPadOS 27.3.1",
   "simulator, iOS 27.0"
  ],
  "ip-address": [
+  "iPad, iPadOS 27.3.1",
   "simulator, iOS 27.0"
  ],
  "location": [
+  "iPad, iPadOS 27.3.1",
   "simulator, iOS 27.0"
  ],
+ "network": [
+  "iPad, iPadOS 27.3.1"
+ ],
+ "note.add": [
+  "iPad, iPadOS 27.3.1"
+ ],
+ "note.append": [
+  "iPad, iPadOS 27.3.1"
+ ],
+ "note.read": [
+  "iPad, iPadOS 27.3.1"
+ ],
+ "notes.find": [
+  "iPad, iPadOS 27.3.1"
+ ],
  "notify": [
+  "iPad, iPadOS 27.3.1",
   "simulator, iOS 27.0"
  ],
  "orientation-lock": [
+  "iPad, iPadOS 27.3.1",
   "simulator, iOS 27.0"
  ],
  "places.find": [
+  "iPad, iPadOS 27.3.1",
   "simulator, iOS 27.0"
  ],
  "play-sound": [
   "simulator, iOS 27.0"
  ],
  "reminder.add": [
+  "iPad, iPadOS 27.3.1",
   "simulator, iOS 27.0"
  ],
  "reminder.done": [
+  "iPad, iPadOS 27.3.1",
   "simulator, iOS 27.0"
  ],
  "reminder.reschedule": [
+  "iPad, iPadOS 27.3.1",
   "simulator, iOS 27.0"
  ],
  "reminder.undone": [
+  "iPad, iPadOS 27.3.1",
   "simulator, iOS 27.0"
  ],
  "reminders": [
+  "iPad, iPadOS 27.3.1",
   "simulator, iOS 27.0"
  ],
  "reminders.due": [
+  "iPad, iPadOS 27.3.1",
   "simulator, iOS 27.0"
  ],
  "reminders.find": [
+  "iPad, iPadOS 27.3.1",
   "simulator, iOS 27.0"
  ],
  "speak": [
   "simulator, iOS 27.0"
  ],
  "state": [
+  "iPad, iPadOS 27.3.1",
   "simulator, iOS 27.0"
+ ],
+ "stopwatch.reset": [
+  "iPad, iPadOS 27.3.1"
+ ],
+ "stopwatch.start": [
+  "iPad, iPadOS 27.3.1"
+ ],
+ "stopwatch.stop": [
+  "iPad, iPadOS 27.3.1"
  ],
  "time": [
+  "iPad, iPadOS 27.3.1",
   "simulator, iOS 27.0"
  ],
+ "timer": [
+  "iPad, iPadOS 27.3.1"
+ ],
+ "timer.cancel": [
+  "iPad, iPadOS 27.3.1"
+ ],
+ "timer.left": [
+  "iPad, iPadOS 27.3.1"
+ ],
+ "timer.pause": [
+  "iPad, iPadOS 27.3.1"
+ ],
+ "timer.resume": [
+  "iPad, iPadOS 27.3.1"
+ ],
  "travel-time": [
+  "iPad, iPadOS 27.3.1",
   "simulator, iOS 27.0"
  ],
  "url.open": [
+  "iPad, iPadOS 27.3.1",
   "simulator, iOS 27.0"
  ],
+ "volume": [
+  "iPad, iPadOS 27.3.1"
+ ],
  "weather": [
+  "iPad, iPadOS 27.3.1",
   "simulator, iOS 27.0"
  ],
  "weather.ahead": [
+  "iPad, iPadOS 27.3.1",
   "simulator, iOS 27.0"
  ]
 }

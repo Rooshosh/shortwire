@@ -53,7 +53,7 @@ HARD = {
 
 
 def main():
-    server, phone = simulate.start([*build.packs(), *helpers(simulate.address())])
+    server, phone = simulate.start([*build.shortcuts(), *helpers(simulate.address())])
     battery, job, sent, wrong = {'command': 'battery'}, simulate.job, [], []
 
     def report(good, title, more):
@@ -86,20 +86,20 @@ def main():
         report(ran == 1, f'four wake-ups {gap} s apart', f'ran {ran} time(s)')
     if only_bursts:
         raise SystemExit(f'{len(wrong)} wrong' if wrong else 0)
-    expect('wrong key', job('Shortwire Device', battery, key='x' * 64), 'Wrong signature')
-    expect('changed after signing', {**job('Shortwire Device', battery), 'args': '{"command":"state"}'}, 'Wrong signature')
-    expect('too old', job('Shortwire Device', battery, age=shortwire.CLOCK_SLACK + 60), 'seconds old')
-    expect('from the future', job('Shortwire Device', battery, age=-shortwire.CLOCK_SLACK - 15), 'seconds old')
+    expect('wrong key', job(build.COMMANDS, battery, key='x' * 64), 'Wrong signature')
+    expect('changed after signing', {**job(build.COMMANDS, battery), 'args': '{"command":"state"}'}, 'Wrong signature')
+    expect('too old', job(build.COMMANDS, battery, age=shortwire.CLOCK_SLACK + 60), 'seconds old')
+    expect('from the future', job(build.COMMANDS, battery, age=-shortwire.CLOCK_SLACK - 15), 'seconds old')
     expect('a Shortcut of the user', job('Other', {}), 'runs only Shortcuts')
     expect('a pack that is not there', job('Shortwire Nowhere', battery), 'is not on this phone')
     expect('no answer from the pack', job('Shortwire Test Silent', {}), 'without an answer')
-    expect('unknown command', job('Shortwire Device', {'command': 'nonsense'}), 'without an answer')
+    expect('unknown command', job(build.COMMANDS, {'command': 'nonsense'}), 'without an answer')
 
     broken = job('Shortwire Test Breaks', {'mark': 'broken'})
     simulate.post(f'{server}/{simulate.BASE}-jobs', json.dumps(broken))
     phone.notify()
     simulate.wait(phone, server, broken['id'], 8)
-    expect('the next job after one that breaks', job('Shortwire Device', battery), '"ok": true')
+    expect('the next job after one that breaks', job(build.COMMANDS, battery), '"ok": true')
     ran = [m for m in simulate.messages(server, 'ran', broken['t']) if 'broken' in m]
     report(len(ran) == 1, 'a job that breaks is not run again', f'ran {len(ran)} time(s)')
     counts = {title: len(simulate.answers(server, ident)) for title, ident in sent}

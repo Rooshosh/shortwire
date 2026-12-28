@@ -1,53 +1,46 @@
 {
  "v": 1,
+ "shortcut": "Shortwire Commands",
  "packs": [
   {
    "id": "device",
-   "shortcut": "Shortwire Device",
-   "title": "Battery, state and settings",
-   "file": "Shortwire Device.shortcut"
+   "title": "Battery, state and settings"
   },
   {
    "id": "display",
-   "shortcut": "Shortwire Display",
-   "title": "Brightness, dark mode and flashlight",
-   "file": "Shortwire Display.shortcut"
+   "title": "Brightness, dark mode and flashlight"
   },
   {
    "id": "audio",
-   "shortcut": "Shortwire Audio",
-   "title": "Volume, playback and speech",
-   "file": "Shortwire Audio.shortcut"
+   "title": "Volume, playback and speech"
   },
   {
    "id": "focus",
-   "shortcut": "Shortwire Focus",
-   "title": "Do Not Disturb and other Focuses",
-   "file": "Shortwire Focus.shortcut"
+   "title": "Do Not Disturb and other Focuses"
+  },
+  {
+   "id": "clock",
+   "title": "Timers, alarms and stopwatch"
   },
   {
    "id": "reminders",
-   "shortcut": "Shortwire Reminders",
-   "title": "Find, add and tick off reminders",
-   "file": "Shortwire Reminders.shortcut"
+   "title": "Find, add and tick off reminders"
   },
   {
    "id": "calendar",
-   "shortcut": "Shortwire Calendar",
-   "title": "Find and add events",
-   "file": "Shortwire Calendar.shortcut"
+   "title": "Find and add events"
+  },
+  {
+   "id": "notes",
+   "title": "Find, read and add notes"
   },
   {
    "id": "places",
-   "shortcut": "Shortwire Places",
-   "title": "Location, weather and travel time",
-   "file": "Shortwire Places.shortcut"
+   "title": "Location, weather and travel time"
   },
   {
    "id": "apps",
-   "shortcut": "Shortwire Apps",
-   "title": "Open apps and links, clipboard, notify, ask",
-   "file": "Shortwire Apps.shortcut"
+   "title": "Open apps and links, clipboard, notify, ask"
   }
  ],
  "commands": [
@@ -59,6 +52,7 @@
    "args": [],
    "ios": "27.0",
    "tested": [
+    "iPad, iPadOS 27.3.1",
     "simulator, iOS 27.0"
    ]
   },
@@ -70,6 +64,7 @@
    "args": [],
    "ios": "27.0",
    "tested": [
+    "iPad, iPadOS 27.3.1",
     "simulator, iOS 27.0"
    ]
   },
@@ -81,6 +76,7 @@
    "args": [],
    "ios": "27.0",
    "tested": [
+    "iPad, iPadOS 27.3.1",
     "simulator, iOS 27.0"
    ]
   },
@@ -92,6 +88,7 @@
    "args": [],
    "ios": "27.0",
    "tested": [
+    "iPad, iPadOS 27.3.1",
     "simulator, iOS 27.0"
    ]
   },
@@ -103,7 +100,19 @@
    "args": [],
    "ios": "27.0",
    "tested": [
+    "iPad, iPadOS 27.3.1",
     "simulator, iOS 27.0"
+   ]
+  },
+  {
+   "name": "network",
+   "pack": "device",
+   "kind": "read",
+   "does": "Wi-Fi name and mobile network of the phone.",
+   "args": [],
+   "ios": "27.0",
+   "tested": [
+    "iPad, iPadOS 27.3.1"
    ]
   },
   {
@@ -126,7 +135,39 @@
    ],
    "ios": "27.0",
    "tested": [
+    "iPad, iPadOS 27.3.1",
     "simulator, iOS 27.0"
+   ]
+  },
+  {
+   "name": "brightness",
+   "pack": "display",
+   "kind": "read",
+   "does": "Screen brightness in percent.",
+   "args": [],
+   "ios": "27.0",
+   "tested": [
+    "iPad, iPadOS 27.3.1"
+   ]
+  },
+  {
+   "name": "brightness.set",
+   "pack": "display",
+   "kind": "change",
+   "does": "Set the screen brightness.",
+   "args": [
+    {
+     "name": "level",
+     "type": "number",
+     "required": true,
+     "does": "percent",
+     "min": 0,
+     "max": 100
+    }
+   ],
+   "ios": "27.0",
+   "tested": [
+    "iPad, iPadOS 27.3.1"
    ]
   },
   {
@@ -149,7 +190,19 @@
    ],
    "ios": "27.0",
    "tested": [
+    "iPad, iPadOS 27.3.1",
     "simulator, iOS 27.0"
+   ]
+  },
+  {
+   "name": "volume",
+   "pack": "audio",
+   "kind": "read",
+   "does": "Media volume in percent.",
+   "args": [],
+   "ios": "27.0",
+   "tested": [
+    "iPad, iPadOS 27.3.1"
    ]
   },
   {
@@ -195,6 +248,7 @@
    "args": [],
    "ios": "27.0",
    "tested": [
+    "iPad, iPadOS 27.3.1",
     "simulator, iOS 27.0"
    ]
   },
@@ -227,6 +281,166 @@
    ]
   },
   {
+   "name": "timer",
+   "pack": "clock",
+   "kind": "change",
+   "does": "Start a timer.",
+   "args": [
+    {
+     "name": "minutes",
+     "type": "number",
+     "required": true,
+     "does": "how long",
+     "min": 0.1,
+     "max": 1439
+    }
+   ],
+   "ios": "27.0",
+   "tested": [
+    "iPad, iPadOS 27.3.1"
+   ]
+  },
+  {
+   "name": "timer.left",
+   "pack": "clock",
+   "kind": "read",
+   "does": "Seconds left on the timer.",
+   "args": [],
+   "ios": "27.0",
+   "tested": [
+    "iPad, iPadOS 27.3.1"
+   ]
+  },
+  {
+   "name": "timer.pause",
+   "pack": "clock",
+   "kind": "change",
+   "does": "Pause the timer.",
+   "args": [],
+   "ios": "27.0",
+   "tested": [
+    "iPad, iPadOS 27.3.1"
+   ]
+  },
+  {
+   "name": "timer.resume",
+   "pack": "clock",
+   "kind": "change",
+   "does": "Resume the timer.",
+   "args": [],
+   "ios": "27.0",
+   "tested": [
+    "iPad, iPadOS 27.3.1"
+   ]
+  },
+  {
+   "name": "timer.cancel",
+   "pack": "clock",
+   "kind": "change",
+   "does": "Cancel the timer.",
+   "args": [],
+   "ios": "27.0",
+   "tested": [
+    "iPad, iPadOS 27.3.1"
+   ]
+  },
+  {
+   "name": "stopwatch.start",
+   "pack": "clock",
+   "kind": "change",
+   "does": "Start the stopwatch.",
+   "args": [],
+   "ios": "27.0",
+   "tested": [
+    "iPad, iPadOS 27.3.1"
+   ]
+  },
+  {
+   "name": "stopwatch.stop",
+   "pack": "clock",
+   "kind": "change",
+   "does": "Stop the stopwatch.",
+   "args": [],
+   "ios": "27.0",
+   "tested": [
+    "iPad, iPadOS 27.3.1"
+   ]
+  },
+  {
+   "name": "stopwatch.reset",
+   "pack": "clock",
+   "kind": "change",
+   "does": "Reset the stopwatch.",
+   "args": [],
+   "ios": "27.0",
+   "tested": [
+    "iPad, iPadOS 27.3.1"
+   ]
+  },
+  {
+   "name": "alarms",
+   "pack": "clock",
+   "kind": "read",
+   "does": "All alarms, with time and whether each is on.",
+   "args": [],
+   "ios": "27.0",
+   "tested": [
+    "iPad, iPadOS 27.3.1"
+   ]
+  },
+  {
+   "name": "alarm.add",
+   "pack": "clock",
+   "kind": "change",
+   "does": "Set an alarm.",
+   "args": [
+    {
+     "name": "time",
+     "type": "string",
+     "required": true,
+     "does": "such as 07:30"
+    },
+    {
+     "name": "label",
+     "type": "string",
+     "required": true,
+     "does": "its name"
+    }
+   ],
+   "ios": "27.0",
+   "tested": [
+    "iPad, iPadOS 27.3.1"
+   ]
+  },
+  {
+   "name": "alarm.switch",
+   "pack": "clock",
+   "kind": "change",
+   "does": "Turn every alarm with this label on or off.",
+   "args": [
+    {
+     "name": "label",
+     "type": "string",
+     "required": true,
+     "does": "the label, or part of it"
+    },
+    {
+     "name": "state",
+     "type": "string",
+     "required": true,
+     "does": "on or off",
+     "values": [
+      "on",
+      "off"
+     ]
+    }
+   ],
+   "ios": "27.0",
+   "tested": [
+    "iPad, iPadOS 27.3.1"
+   ]
+  },
+  {
    "name": "reminders",
    "pack": "reminders",
    "kind": "read",
@@ -243,6 +457,7 @@
    ],
    "ios": "27.0",
    "tested": [
+    "iPad, iPadOS 27.3.1",
     "simulator, iOS 27.0"
    ]
   },
@@ -269,6 +484,7 @@
    ],
    "ios": "27.0",
    "tested": [
+    "iPad, iPadOS 27.3.1",
     "simulator, iOS 27.0"
    ]
   },
@@ -301,6 +517,7 @@
    ],
    "ios": "27.0",
    "tested": [
+    "iPad, iPadOS 27.3.1",
     "simulator, iOS 27.0"
    ]
   },
@@ -331,6 +548,7 @@
    ],
    "ios": "27.0",
    "tested": [
+    "iPad, iPadOS 27.3.1",
     "simulator, iOS 27.0"
    ]
   },
@@ -355,6 +573,7 @@
    ],
    "ios": "27.0",
    "tested": [
+    "iPad, iPadOS 27.3.1",
     "simulator, iOS 27.0"
    ]
   },
@@ -373,6 +592,7 @@
    ],
    "ios": "27.0",
    "tested": [
+    "iPad, iPadOS 27.3.1",
     "simulator, iOS 27.0"
    ]
   },
@@ -391,6 +611,7 @@
    ],
    "ios": "27.0",
    "tested": [
+    "iPad, iPadOS 27.3.1",
     "simulator, iOS 27.0"
    ]
   },
@@ -411,6 +632,7 @@
    ],
    "ios": "27.0",
    "tested": [
+    "iPad, iPadOS 27.3.1",
     "simulator, iOS 27.0"
    ]
   },
@@ -443,6 +665,7 @@
    ],
    "ios": "27.0",
    "tested": [
+    "iPad, iPadOS 27.3.1",
     "simulator, iOS 27.0"
    ]
   },
@@ -481,6 +704,7 @@
    ],
    "ios": "27.0",
    "tested": [
+    "iPad, iPadOS 27.3.1",
     "simulator, iOS 27.0"
    ]
   },
@@ -523,7 +747,94 @@
    ],
    "ios": "27.0",
    "tested": [
+    "iPad, iPadOS 27.3.1",
     "simulator, iOS 27.0"
+   ]
+  },
+  {
+   "name": "notes.find",
+   "pack": "notes",
+   "kind": "read",
+   "does": "Search notes by title.",
+   "args": [
+    {
+     "name": "text",
+     "type": "string",
+     "required": true,
+     "does": "part of the title"
+    },
+    {
+     "name": "limit",
+     "type": "number",
+     "required": false,
+     "does": "how many at most, 10 if left out",
+     "min": 1,
+     "max": 50
+    }
+   ],
+   "ios": "27.0",
+   "tested": [
+    "iPad, iPadOS 27.3.1"
+   ]
+  },
+  {
+   "name": "note.read",
+   "pack": "notes",
+   "kind": "read",
+   "does": "The text of a note.",
+   "args": [
+    {
+     "name": "title",
+     "type": "string",
+     "required": true,
+     "does": "the whole title; of several the newest"
+    }
+   ],
+   "ios": "27.0",
+   "tested": [
+    "iPad, iPadOS 27.3.1"
+   ]
+  },
+  {
+   "name": "note.add",
+   "pack": "notes",
+   "kind": "change",
+   "does": "Make a note. The first line is its title.",
+   "args": [
+    {
+     "name": "text",
+     "type": "string",
+     "required": true,
+     "does": "the text"
+    }
+   ],
+   "ios": "27.0",
+   "tested": [
+    "iPad, iPadOS 27.3.1"
+   ]
+  },
+  {
+   "name": "note.append",
+   "pack": "notes",
+   "kind": "change",
+   "does": "Add text at the end of a note.",
+   "args": [
+    {
+     "name": "title",
+     "type": "string",
+     "required": true,
+     "does": "the whole title; of several the newest"
+    },
+    {
+     "name": "text",
+     "type": "string",
+     "required": true,
+     "does": "the text"
+    }
+   ],
+   "ios": "27.0",
+   "tested": [
+    "iPad, iPadOS 27.3.1"
    ]
   },
   {
@@ -541,6 +852,7 @@
    ],
    "ios": "27.0",
    "tested": [
+    "iPad, iPadOS 27.3.1",
     "simulator, iOS 27.0"
    ]
   },
@@ -552,6 +864,7 @@
    "args": [],
    "ios": "27.0",
    "tested": [
+    "iPad, iPadOS 27.3.1",
     "simulator, iOS 27.0"
    ]
   },
@@ -563,6 +876,7 @@
    "args": [],
    "ios": "27.0",
    "tested": [
+    "iPad, iPadOS 27.3.1",
     "simulator, iOS 27.0"
    ]
   },
@@ -585,6 +899,7 @@
    ],
    "ios": "27.0",
    "tested": [
+    "iPad, iPadOS 27.3.1",
     "simulator, iOS 27.0"
    ]
   },
@@ -615,6 +930,7 @@
    ],
    "ios": "27.0",
    "tested": [
+    "iPad, iPadOS 27.3.1",
     "simulator, iOS 27.0"
    ]
   },
@@ -633,6 +949,7 @@
    ],
    "ios": "27.0",
    "tested": [
+    "iPad, iPadOS 27.3.1",
     "simulator, iOS 27.0"
    ]
   },
@@ -674,6 +991,7 @@
    "args": [],
    "ios": "27.0",
    "tested": [
+    "iPad, iPadOS 27.3.1",
     "simulator, iOS 27.0"
    ]
   },
@@ -692,6 +1010,7 @@
    ],
    "ios": "27.0",
    "tested": [
+    "iPad, iPadOS 27.3.1",
     "simulator, iOS 27.0"
    ]
   },
@@ -710,6 +1029,7 @@
    ],
    "ios": "27.0",
    "tested": [
+    "iPad, iPadOS 27.3.1",
     "simulator, iOS 27.0"
    ]
   },
@@ -721,6 +1041,7 @@
    "args": [],
    "ios": "27.0",
    "tested": [
+    "iPad, iPadOS 27.3.1",
     "simulator, iOS 27.0"
    ]
   },
@@ -732,6 +1053,7 @@
    "args": [],
    "ios": "27.0",
    "tested": [
+    "iPad, iPadOS 27.3.1",
     "simulator, iOS 27.0"
    ]
   },
@@ -750,6 +1072,7 @@
    ],
    "ios": "27.0",
    "tested": [
+    "iPad, iPadOS 27.3.1",
     "simulator, iOS 27.0"
    ]
   },
@@ -774,6 +1097,7 @@
    ],
    "ios": "27.0",
    "tested": [
+    "iPad, iPadOS 27.3.1",
     "simulator, iOS 27.0"
    ]
   },
@@ -792,6 +1116,7 @@
    ],
    "ios": "27.0",
    "tested": [
+    "iPad, iPadOS 27.3.1",
     "simulator, iOS 27.0"
    ]
   },
@@ -816,6 +1141,7 @@
    ],
    "ios": "27.0",
    "tested": [
+    "iPad, iPadOS 27.3.1",
     "simulator, iOS 27.0"
    ]
   }

@@ -1,6 +1,6 @@
 {
   "v": 1,
-  "packs": [{ "id": "device", "shortcut": "Shortwire Device", "title": "Device", "file": "shortwire-device.shortcut" }],
+  "shortcut": "Shortwire Commands",
   "commands": [
     { "name": "battery", "pack": "device", "kind": "read", "does": "Battery level", "args": [], "ios": "27.0", "tested": ["simulator 27.0"] },
     { "name": "volume", "pack": "device", "kind": "change", "does": "Set the volume", "ios": "27.0", "tested": ["simulator 27.0"],

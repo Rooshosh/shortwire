@@ -16,6 +16,8 @@ KEPT = 3700             # characters of ids remembered, a hundred of them, so a 
 SEEN, TURN = 'shortwire-seen', 'shortwire-turn'        # names in what Shortcuts stores between runs
 SETUP = 'shortwire-setup'       # kept for this Shortcut alone: another one that asks for the same name gets nothing
 QUESTION = 'Paste the setup line that "shortwire setup" shows on your computer. It starts with { and ends with }.'
+# The same line, given as input by the button on the install page.
+LINE = r'^\{"v":1,"jobs":"https?://[^"\s]+","answers":"https?://[^"\s]+","key":"\w{16,}"[^\n]*\}$'
 LOOK, REPLACE = 'Look for commands now', 'Paste a new setup line'
 
 
@@ -29,9 +31,7 @@ def dispatcher():
     # with nobody there a question would wait until iOS ends the run.
     with s.if_(INPUT, 'has a value') as woken:
         with s.if_(var('line'), 'has no value'):
-            s.do('notification', WFNotificationActionTitle='Shortwire is not set up',
-                 WFNotificationActionBody='Open the Shortcuts app and press the play button on Shortwire. It asks for the setup line.')
-            s.do('exit')
+            _by_link(s)
         woken.otherwise()
         _by_hand(s)
     setup = s.set('setup', s.do('detect.dictionary', 'Dictionary', WFInput=s.text(var('line'))))
@@ -55,6 +55,21 @@ def dispatcher():
     return s
 
 
+def _by_link(s):
+    """The install page can start Shortwire with the setup line as input, which saves copying and pasting. Any page or notification could
+    do the same with a line of its own, so this works only before Shortwire is set up, and only after a person has said yes."""
+    given = s.text(INPUT)
+    with s.if_(s.do('text.match', 'Matches', text=text(given), WFMatchTextPattern=LINE), 'has a value') as linked:
+        s.do('alert', WFAlertActionTitle='Connect this device to your computer?', WFAlertActionCancelButtonShown=True, WFAlertActionMessage=
+             'An agent there can then use Shortwire here. Go on only if you have just run "shortwire setup" yourself. If iOS asks something after this, allow it.')
+        s.do('setstoredcontent', WFStoredContentKey=SETUP, WFInput=text(given))
+        s.set('line', given)
+        linked.otherwise()
+        s.do('notification', WFNotificationActionTitle='Shortwire is not set up',
+             WFNotificationActionBody='Run "shortwire setup" on your computer and follow the page it opens.')
+        s.do('exit')
+
+
 def _by_hand(s):
     """What the play button does: ask for the setup line, or offer a new one. Then the run goes on, so that iOS asks what it has to
     ask, for example about the server, while somebody is there to answer."""
@@ -76,7 +91,7 @@ def _by_hand(s):
         s.do('setstoredcontent', WFStoredContentKey=SETUP, WFInput=text(given))
         s.set('line', given)
         s.do('alert', WFAlertActionTitle='Shortwire is set up', WFAlertActionCancelButtonShown=False, WFAlertActionMessage=
-             'Its automation has to be on too: Edit, the arrow after "ntfy", Automation. Now Shortwire looks for commands for a few seconds. If iOS asks something, allow it.')
+             'Its automation has to be on too: the arrow after "ntfy", then Enabled. Now Shortwire looks for commands for a few seconds. If iOS asks something, allow it.')
 
 
 def _take_turn(s):
@@ -140,7 +155,7 @@ def _check(s, job, name):
     """Leave "none" or what is wrong in the variable `problem`."""
     s.set('problem', s.text('none'))
     with s.if_(var('installed'), 'does not contain', text('\n', name, '\n')):
-        s.set('problem', s.text(name, ' is not on this phone. Add that pack first.'))
+        s.set('problem', s.text(name, ' is not on this phone. Add it first.'))
     # "Replace" on a newer version of a pack can leave both (iOS 27.0), and then iOS finds neither by name.
     twice = s.do('text.match', 'Matches', text=text(var('installed')), WFMatchTextPattern=text(r'\n', name, r'\n(?:[\s\S]*\n)?', name, r'\n'))
     with s.if_(twice, 'has a value'):
@@ -154,6 +169,12 @@ def _check(s, job, name):
     for condition, limit in ('>', CLOCK_SLACK), ('<', -CLOCK_SLACK):
         with s.if_(age, condition, limit):
             s.set('problem', s.text('By the clock of this phone the job is ', age, ' seconds old. Set both clocks to automatic time.'))
+    # What this phone allows, if the setup line names it. It is checked here because the computer is where an agent could change it.
+    only = var('setup').key('only')
+    with s.if_(only, 'has a value'):
+        command = s.do('detect.dictionary', 'Dictionary', WFInput=s.text(job.key('args'))).key('command')
+        with s.if_(s.text(' ', only, ' '), 'does not contain', text(' ', command, ' ')):
+            s.set('problem', s.text('The setup line on this phone does not allow ', command, '.'))
 
 
 def _run(s, job, name):
@@ -161,7 +182,7 @@ def _run(s, job, name):
     with s.if_(made, 'contains', '"ok"') as answered:
         s.set('body', made)
         answered.otherwise()
-        _fail(s, text(name, ' ended without an answer. Its pack may be older than the command.'))
+        _fail(s, text(name, ' ended without an answer. It may be older than the command: add the newest.'))
 
 
 def _fail(s, why):

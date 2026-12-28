@@ -241,13 +241,13 @@ def address():
     return sys.argv[sys.argv.index('--ntfy') + 1].rstrip('/') if '--ntfy' in sys.argv else f'http://127.0.0.1:{PORT}'
 
 
-def start(packs):
-    """Bring up the server and the simulator with these packs."""
+def start(shortcuts):
+    """Bring up the server and the simulator with these Shortcuts."""
     server = address()
     if '--ntfy' not in sys.argv:
         threading.Thread(target=http.server.ThreadingHTTPServer(('127.0.0.1', PORT), Relay).serve_forever, daemon=True).start()
     phone = Phone()
-    phone.install([shortwire.dispatcher(), *packs], setup_line(server))
+    phone.install(shortcuts, setup_line(server))
     return server, phone
 
 
@@ -258,14 +258,12 @@ def main():
     options.add_argument('--untested', action='store_true', help='also build what has not been tested yet')
     options.add_argument('--record', action='store_true')
     given = options.parse_args()
-    packs = build.packs(untested=given.untested)
-    where = {c['name']: p.name for p in packs for c in p.commands}
-    server, phone = start(packs)
+    server, phone = start(build.shortcuts(given.untested))
     good, seconds = [], 25
     for line in given.commands:
         name, *pairs = shlex.split(line)
         args = {k: json.loads(v) if re.fullmatch(r'-?\d+(\.\d+)?|true|false', v) else v for k, v in (pair.split('=', 1) for pair in pairs)}
-        got, took, asked = run(phone, server, job(where[name], {**args, 'command': name}), seconds)
+        got, took, asked = run(phone, server, job(build.COMMANDS, {**args, 'command': name}), seconds)
         print(f'{line} | {took:.1f} s | {json.dumps(got, ensure_ascii=False) if got else "NO ANSWER"}', *(f'\n    asked: {q}' for q in asked), flush=True)
         seconds = 25 if got else 150        # after a run that failed, iOS holds the automation back
         if got and got.get('ok'):
