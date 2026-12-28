@@ -18,5 +18,5 @@ You can also look on the phone before you add one: on the page with "Add Shortcu
 
 ## Do not rename them
 
-The name of the file becomes the name of the Shortcut, and Shortwire runs packs by name. Safari calls a second download "Shortwire Device 2": delete the first file from
-Downloads, or rename the Shortcut to "Shortwire Device" after adding it.
+The name of the file becomes the name of the Shortcut, and Shortwire runs the other one by name. Safari calls a second download "Shortwire Commands 2": delete the first file from
+Downloads, or rename the Shortcut to "Shortwire Commands" after adding it.

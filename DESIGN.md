@@ -10,8 +10,8 @@ Screen-driving tools (phonedriver, agent-iphone) tap what a person would tap. Th
 
 1. The computer writes a job to the relay and publishes a wake-up with ntfy (https://ntfy.sh, open source, free iPhone app).
 2. The ntfy notification starts the Shortcut **Shortwire** (iOS 27 automation "when I get a notification", app ntfy, title "shortwire").
-3. Shortwire fetches the job, checks its signature, runs the pack's Shortcut **by name** with the arguments, and posts the answer.
-4. It looks for a follow-up for about 12 s, so several commands need one wake-up.
+3. Shortwire fetches the job, checks its signature, runs the Shortcut **Shortwire Commands** by name with the arguments, and posts the answer.
+4. It looks for a follow-up for about 40 s, so several commands need one wake-up.
 
 ## The channel: two ways, same words
 
@@ -29,11 +29,15 @@ ntfy.sh gives each address 60 requests and then one every five seconds, 250 mess
 open connection, a command costs two or three messages, and a job that is too long is refused before it is sent.
 
 A job on ntfy.sh can be fetched only about 1.3 s after it was sent (5 of 5 tries), although an open connection gets it at once. A phone that wakes faster than that finds nothing on
-its first look. So Shortwire looks at about 1, 2, 4, 7 and 11 s, and starts over after each job.
+its first look. So Shortwire looks at about 1, 2, 4, 7, 11, 16, 22, 29 and 37 s, and starts over after each job. The computer remembers when the phone last answered
+(a file next to the settings), and within 30 s of that sends no wake-up unless nothing comes for 10 s: ntfy.sh passes about ten an hour on to an iPhone.
 
 ## What iOS does
 
 - **The automation arrives switched off.** The person switches it on once, in the editor. Changing the setup line leaves it on; adding the Shortcut again does not.
+- **The page can hand the setup line over.** `shortcuts://run-shortcut?name=Shortwire&input=text&text=…` starts Shortwire with it as input, so nothing is copied or pasted.
+  Any page, or a notification, could do the same with a line of its own. So this works only while Shortwire has no line, and only after a person has pressed OK. On a phone
+  that is set up it changes nothing (tried on an iPad).
 - **Shortwire asks for the setup line itself, when a person presses its play button.** A Shortcut can also ask while it is being added. On that page "Add Shortcut" did nothing once the
   answer was filled in (iOS 27.0 simulator, a signed file). A notification hands itself to the run as input and the play button hands over nothing, so only a person is ever asked. Woken without a setup
   line, Shortwire shows "Shortwire is not set up" and ends.
@@ -41,9 +45,9 @@ its first look. So Shortwire looks at about 1, 2, 4, 7 and 11 s, and starts over
   the unlocked phone can open Shortwire, change it and read it. Deleting Shortwire, or replacing it by a new version, takes the line with it: paste it again.
 - **A failed action ends the run and shows a notification, and no answer comes.** Nothing in a Shortcut can catch it. A pack therefore checks what it can first.
 - **Every wake-up starts a run of its own, also while another is going.** With two wake-ups close together one job ran twice. Now each run writes down a number, waits a
-  second and stops as soon as another number is there: only the newest run takes jobs. It adds a second to the first command, and none to those that follow within the 12 s.
-- **Two Shortcuts with the same name stop both.** Adding one that is there makes iOS ask "Replace" or "Keep Both", and Replace left both in the library (iOS 27.0
-  simulator, from a file and from an iCloud link). Run by name, iOS then finds neither. Shortwire sees it and answers which one to delete.
+  second and stops as soon as another number is there: only the newest run takes jobs. It adds a second to the first command, and none to those that follow while it looks.
+- **Replace keeps the old one too.** Adding a Shortcut that is there makes iOS ask "Replace" or "Keep Both". After Replace the new one had the name and the old one was called
+  "… 2" (iPadOS 27.3.1, iCloud link). In the iOS 27.0 simulator both kept the same name, and run by name iOS then finds neither. Shortwire sees that and answers which one to delete.
 - **Only iCloud links open Shortcuts straight from a web page.** `shortcuts://import-shortcut?url=` refuses every other address without asking for it.
 - **A shared Shortcut may contain only actions that iOS allows in one.** With any other it says "This shortcut can't be imported because it contains features not supported on
   this device", and the log names the action. Finding reminder lists and playing music by name are refused, so neither is a command. Every signed file has to be added once by hand.
@@ -67,10 +71,15 @@ Answer: `{"v":1,"id":"<same>","body":"<JSON text>","sig":"<hex>"}`, where `body`
 said, and an agent would believe it. The computer takes an answer only for an id it is waiting for, and only with the right `sig`. One with a wrong `sig` is passed over, and named if
 nothing better comes in time: it usually means that phone and computer have different keys.
 
-## Safety is what is installed on the phone
+## Two Shortcuts
 
-Commands come in **packs**, one signed `.shortcut` file each. What is not installed cannot be run, whatever an agent is told. Reading and small, reversible things are in the
-basic packs. Sending messages, calling, deleting and anything with money are **not in 0.1**. Each command is marked `read` or `change` in `catalog.json`, and MCP tools carry the
+Until 28 December 2026 every pack was a Shortcut of its own: nine to add, about fifty taps. Now all commands are in **Shortwire Commands**. It runs as fast (1.2 s a command with an own
+relay, 684 actions). It is not part of **Shortwire** itself, because a new version of that loses its setup line and arrives with the automation off, and commands are what changes.
+
+## Safety is what the phone allows
+
+Sending messages, calling, deleting and anything with money are **not in 0.1**. `setup --only` puts a list of commands in the setup line, and Shortwire refuses every other one. The list
+is on the phone because the computer is where an agent could change it. Each command is marked `read` or `change` in `catalog.json`, and MCP tools carry the
 matching annotations. A web page can tell an agent to do things: the README has a short, honest section about that.
 
 ## Parts

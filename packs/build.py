@@ -48,6 +48,7 @@ def together(packs):
         skip = START if whole.actions else 0        # reading the arguments once is enough
         whole.questions += [{**q, 'ActionIndex': q['ActionIndex'] + len(whole.actions) - skip} for q in pack.questions]
         whole.actions += pack.actions[skip:]
+    whole.do('exit')        # or iOS asks a person who pressed play whether it may "output 1 location"
     return whole
 
 

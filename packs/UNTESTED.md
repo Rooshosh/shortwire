@@ -1,25 +1,25 @@
 # Not tested yet
 
-The source of these commands is in `commands/`, but they are in no pack and not in the catalog. An iOS simulator has no Clock, Notes,
-AirPods or phone line, and refuses some settings. To try them on a phone:
+The source of these commands is in `commands/`, but they are not in the Shortcut and not in the catalog. An iOS simulator has no AirPods or phone line,
+and refuses some settings. To try them on a phone:
 
-1. On a Mac signed in to iCloud: `packs/sign.sh --untested`, and add the files from `dist-shortcuts/untested/` to the phone.
+1. On a Mac signed in to iCloud: `packs/sign.sh --untested`, and add the two files from `dist-shortcuts/untested/` to the phone.
 2. Run each command below. Answer what iOS asks with Always Allow.
 3. Add each one that worked to `tested.json` with the phone and iOS version, remove it here, and run `packs/build.py`.
 
-## Shortwire Device
+## Device
 
 - `low-power`: "There was a problem setting Low Power Mode"
 - `vibrate`: "not compatible with this iPhone"
 
-## Shortwire Display
+## Display
 
 - `night-shift`: "This display does not support Night Shift"
 - `true-tone`: an error
 - `always-on`: on worked, off never came back
 - `flashlight`: "does not have a flashlight"
 
-## Shortwire Audio
+## Audio
 
 - `volume.set`: ran, but the volume cannot be read back
 - `volume.ringtone`: not run
@@ -30,19 +30,13 @@ AirPods or phone line, and refuses some settings. To try them on a phone:
 - `play.previous`: not run with music
 - `play.seek`: not run
 
-## Shortwire AirPods
+## AirPods
 
 - `airpods`: no AirPods; look first whether the phone asks which ones when the pack is added
 
-## Shortwire Focus
+## Focus
 
 - `focus.set`: Personal, Work and Sleep are not set up there; an unknown one ends the run
-
-## Shortwire Clock (the simulator has no Clock app)
-
-
-## Shortwire Notes (the simulator has no Notes app)
-
 
 ## Also to look at on a phone
 

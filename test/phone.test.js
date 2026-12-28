@@ -1,4 +1,7 @@
 import assert from 'node:assert/strict';
+import { mkdtempSync, utimesSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { afterEach, beforeEach, test } from 'node:test';
 import { Catalog } from '../dist/catalog.js';
 import { Channel } from '../dist/channel.js';
@@ -97,6 +100,19 @@ test('a phone that has just answered is not notified again', async () => {
   await phone.run('battery', {});
   clearInterval(looking);
   assert.equal(ntfy.wakes(), 1);
+});
+
+test('a new process knows that the phone is still looking', async () => {
+  const { phone, settings, device } = await start('ntfy');
+  const note = join(mkdtempSync(join(tmpdir(), 'shortwire-')), 'answered');
+  await new Phone(new Channel(settings), catalog, settings.key, quick, note).run('battery', {});
+  const looking = setInterval(device.wake, 20);
+  await new Phone(new Channel(settings), catalog, settings.key, quick, note).run('battery', {});
+  clearInterval(looking);
+  assert.equal(ntfy.wakes(), 1);
+  utimesSync(note, 0, 0);
+  await new Phone(new Channel(settings), catalog, settings.key, quick, note).run('battery', {});
+  assert.equal(ntfy.wakes(), 2);
 });
 
 test('waiting takes one request, not many: ntfy.sh gives out one every five seconds', async () => {

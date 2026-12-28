@@ -17,8 +17,10 @@ test('the page makes the same setup line as the computer', () => {
     ['https://ntfy.sh', undefined, 'https://me.example/'], ['http://10.0.0.2:8080', undefined, 'http://10.0.0.2:8787'],
   ];
   for (const kind of kinds) {
-    const settings = newSettings(...kind);
-    assert.equal(again(readOwn(new URL(phonePage(settings)).hash)), setupLine(settings), kind.join(' '));
+    for (const only of [undefined, 'battery timer.left clipboard.set']) {
+      const settings = { ...newSettings(...kind), ...(only && { only }) };
+      assert.equal(again(readOwn(new URL(phonePage(settings)).hash)), setupLine(settings), kind.join(' '));
+    }
   }
 });
 

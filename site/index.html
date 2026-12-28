@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-UqdtW3gJ5s/zQs4ar7KrVODKDHc4db6a7h39Oqtyli8='; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-qaZTInnMrgAjDqhM2l/TQHbzUwieDcXw43d/EPowkrQ='; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
@@ -11,8 +11,8 @@
 <!-- What the buttons open: the iCloud link, or the signed file while "link" is empty. Fill in the links here and nowhere else. -->
 <script type="application/json" id="list">
 [
-  {"name": "Shortwire",          "link": "https://www.icloud.com/shortcuts/7482a85b8e694d408f93d93ae583c70d", "file": "Shortwire.shortcut"},
-  {"name": "Shortwire Commands", "link": "https://www.icloud.com/shortcuts/c516cec0403f43d593a799d774aa6d6a", "file": "Shortwire Commands.shortcut"}
+  {"name": "Shortwire",          "link": "", "file": "Shortwire.shortcut"},
+  {"name": "Shortwire Commands", "link": "", "file": "Shortwire Commands.shortcut"}
 ]
 </script>
 
@@ -101,7 +101,7 @@ a { color: var(--act) }
   <a class="button" data-add="Shortwire Commands">Add Shortwire Commands</a>
 </div>
 
-<p class="soft">Would you rather check what you add? These are the same as <a href="https://github.com/Rooshosh/shortwire/tree/main/dist-shortcuts">signed files</a>, and <a href="https://github.com/Rooshosh/shortwire/tree/main/packs">the source</a> they are made from. <a href="https://github.com/Rooshosh/shortwire">shortwire on GitHub</a></p>
+<p class="soft after">Would you rather check what you add? These are the same as <a href="https://github.com/Rooshosh/shortwire/tree/main/dist-shortcuts">signed files</a>, and <a href="https://github.com/Rooshosh/shortwire/tree/main/packs">the source</a> they are made from. <a href="https://github.com/Rooshosh/shortwire">shortwire on GitHub</a></p>
 <noscript><p>The buttons on this page need JavaScript. The files are on GitHub, at the link above.</p></noscript>
 </main>
 
@@ -118,7 +118,7 @@ function readOwn(hash) {
       return /^https?:$/.test(url.protocol) && url.href.replace(/\/+$/, '') === text;
     } catch { return false; }
   };
-  const looks = { t: v => /^sw-[0-9a-f]{32}$/.test(v), k: v => secret.test(v), n: address, a: v => /^[\w-]{1,1000}$/.test(v), r: address, rk: v => secret.test(v) };
+  const looks = { t: v => /^sw-[0-9a-f]{32}$/.test(v), k: v => secret.test(v), n: address, a: v => /^[\w-]{1,1000}$/.test(v), r: address, rk: v => secret.test(v), o: v => /^[a-z][a-z. -]{0,2000}$/.test(v) };
   const own = {};
   for (const part of hash.replace(/^#/, '').split('&')) {
     const at = part.indexOf('=');
@@ -141,6 +141,7 @@ function setupLine(own) {
     answers: at + 'answers' + (own.r ? '' : '?firebase=no' + (auth && '&' + auth)),
     key: own.k,
     ...(own.rk && { relay_key: own.rk }),
+    ...(own.o && { only: own.o }),
   });
 }
 

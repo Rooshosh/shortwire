@@ -23,6 +23,7 @@ const HELP = `Let an agent use your iPhone.
 setup   --ntfy URL     your own ntfy server (default https://ntfy.sh)
         --token TOKEN  its access token
         --relay URL    the address of "shortwire serve", as the phone reaches it
+        --only A,B     the phone runs only these commands, whatever it is sent ("all": every one)
         --new          replace the key you have; the phone then needs the new line
 run     --timeout N    seconds to wait (default 40)
         --json         print the answer as JSON
@@ -35,6 +36,7 @@ const { values: flags, positionals } = parseArgs({
     ntfy: { type: 'string', default: 'https://ntfy.sh' },
     token: { type: 'string' },
     relay: { type: 'string' },
+    only: { type: 'string' },
     new: { type: 'boolean' },
     timeout: { type: 'string', default: '40' },
     json: { type: 'boolean' },
@@ -48,7 +50,7 @@ const [task, ...rest] = positionals;
 
 async function phone(catalog: Catalog): Promise<Phone> {
   const settings = await loadSettings();
-  return new Phone(new Channel(settings), catalog, settings.key);
+  return new Phone(new Channel(settings), catalog, settings.key, undefined, `${settingsFile()}.answered`);
 }
 
 async function setup(): Promise<void> {
@@ -58,6 +60,12 @@ async function setup(): Promise<void> {
     throw new Error('shortwire is set up already. To change servers, add --new. The phone then needs the new line.');
   }
   const settings = await loadSettings();
+  if (flags.only !== undefined) {
+    const catalog = await Catalog.load();
+    const names = flags.only.split(/[\s,]+/).filter(Boolean);
+    settings.only = names.join(' ') === 'all' ? undefined : names.map(name => catalog.find(name).name).join(' ');
+    await saveSettings(settings);
+  }
   const line = setupLine(settings);
   const page = phonePage(settings);
   if (process.stdout.isTTY) {
@@ -72,12 +80,12 @@ async function setup(): Promise<void> {
 
    ${settings.topic}
 
-2. Add the Shortcut "Shortwire", press its play button in the Shortcuts app and paste this:
+2. On the page, add the two Shortcuts, switch on the automation in Shortwire and press Connect.
+3. Here: shortwire doctor
+
+Shortwire set up before, or no page? Press its play button in the Shortcuts app and paste this:
 
    ${line}
-
-3. Switch on its automation, and add the packs you want.
-4. Here: shortwire doctor
 `);
   if (!settings.relay) {
     console.log(`Whoever runs ${new URL(settings.ntfy).host} can read what your agent asks and what the phone answers.\nTo keep that on your own computer, see: shortwire serve\n`);

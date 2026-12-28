@@ -1,7 +1,7 @@
 # The phone side
 
 `shortcut.py` writes a Shortcut from Python. `shortwire.py` is the Shortcut named Shortwire, which gets jobs, checks them and
-runs a pack. Each file in `commands/` is one pack. `build.py` turns them into files and writes `catalog.json`.
+runs commands. Each file in `commands/` is a pack: commands that belong together. `build.py` puts them all in the Shortcut Shortwire Commands, and writes `catalog.json`.
 
 ```sh
 python3 packs/build.py                          # unsigned files in build/, and catalog.json
@@ -12,11 +12,11 @@ python3 packs/check_signed.py                    # on a Mac: are the signed file
 python3 packs/safety.py                         # the same way: wrong keys, old jobs, two wake-ups for one job
 ```
 
-An iPhone adds only signed files. Do not rename them: the file name becomes the name of the Shortcut, and packs run by name.
+An iPhone adds only signed files. Do not rename them: the file name becomes the name of the Shortcut, and Shortwire runs Shortwire Commands by name.
 
 - **A new command:** add it to a file in `commands/`, run it with `simulate.py --untested --record`, run `build.py`. Only what is
-  in `tested.json` gets into a pack and the catalog. `UNTESTED.md` lists the rest.
-- **A command counts as tested only when its pack was also added as a signed file**, by hand, in a simulator or on a phone. iOS refuses some actions in shared
+  in `tested.json` gets into the Shortcut and the catalog. `UNTESTED.md` lists the rest.
+- **A command counts as tested only when the Shortcut with it was also added as a signed file**, by hand, in a simulator or on a phone. iOS refuses some actions in shared
   Shortcuts, and `simulate.py` does not notice. `REFUSED` in `test_packs.py` has the ones we know.
 - **iOS remembers "Always Allow" for one action.** Each action's id comes from the command it is in, so an edit
   in one command does not bring back questions about another. Renaming a command does.

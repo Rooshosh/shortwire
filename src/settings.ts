@@ -14,6 +14,8 @@ export interface Settings {
   /** The address of `shortwire serve`, as the phone reaches it. */
   relay?: string;
   relayKey?: string;
+  /** The commands the phone may run, with spaces between. Without it: all. The phone keeps to it, whatever this computer sends. */
+  only?: string;
 }
 
 export const settingsFile = () =>
@@ -71,6 +73,7 @@ export function phonePage(s: Settings): string {
     ['a', s.relay ? undefined : authOf(s)],
     ['r', s.relay],
     ['rk', s.relayKey],
+    ['o', s.only],
   ];
   return `${PAGE}#${own.flatMap(([name, value]) => (value ? [`${name}=${encodeURIComponent(value)}`] : [])).join('&')}`;
 }
@@ -93,5 +96,6 @@ export function setupLine(s: Settings): string {
     answers: `${at}${slash}answers${s.relay ? '' : `?firebase=no${auth && `&${auth}`}`}`,
     key: s.key,
     ...(s.relayKey && { relay_key: s.relayKey }),
+    ...(s.only && { only: s.only }),
   });
 }

@@ -10,8 +10,9 @@ NAME = 'Shortwire'
 NTFY = {'BundleIdentifier': 'io.heckel.ntfy', 'Name': 'ntfy', 'TeamIdentifier': 'YXQ4AMS4B4'}
 WAKE_TITLE = 'shortwire'
 CLOCK_SLACK = 120       # seconds a job's time may be off
-LOOKS = 5               # looks without a job before it stops, at about 1, 2, 4, 7 and 11 s. More would use up what ntfy.sh
-                        # allows; and ntfy.sh hands out a job only 1.3 s after it was sent, so the first look may find nothing
+LOOKS = 9               # looks without a job before it stops, at about 1, 2, 4, 7, 11, 16, 22, 29 and 37 s. A wake-up is what ntfy.sh
+                        # allows least of, about ten an hour, and an agent thinks for some seconds between two commands. It hands
+                        # out a job only 1.3 s after it was sent, so the first look may find nothing
 KEPT = 3700             # characters of ids remembered, a hundred of them, so a job that comes twice runs once
 SEEN, TURN = 'shortwire-seen', 'shortwire-turn'        # names in what Shortcuts stores between runs
 SETUP = 'shortwire-setup'       # kept for this Shortcut alone: another one that asks for the same name gets nothing

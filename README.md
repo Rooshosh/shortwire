@@ -15,26 +15,28 @@ the table with something else on its screen. No jailbreak, no cable, no develope
 
 ## What it can do
 
-38 commands in eight packs. You choose which packs are on the phone, and an agent can do nothing else.
+57 commands, all in one Shortcut. 53 have run on an iPad with iPadOS 27.3.1, the other 4 (sound and Do Not Disturb) in Apple's simulator.
 
-| Pack | Reads | Changes |
+| | Reads | Changes |
 |---|---|---|
-| **Device** | battery, lock and screen, model, time, IP address | orientation lock |
-| **Display** | | light or dark mode |
-| **Audio** | | say something aloud, play a sound |
+| **Device** | battery, lock and screen, model, time, IP address, network | orientation lock |
+| **Display and sound** | brightness, volume | brightness, light or dark mode, say something aloud, play a sound |
 | **Focus** | which Focus is on | Do Not Disturb, also until a time |
+| **Clock** | alarms, time left on the timer | timer, stopwatch, add an alarm, switch one on or off |
 | **Reminders** | open ones, by title, by date | add, move, tick off, open again |
 | **Calendar** | next events, by date, by title | add an event |
+| **Notes** | find, read | new note, add to a note |
 | **Places** | location, weather, places nearby, travel time, distance | show the way in Maps |
 | **Apps** | the open app, clipboard; ask the person a question and get the answer | open an app or a link, notification, clipboard |
 
 `npx shortwire list` shows them all with their arguments. Sending messages, calling, deleting and paying are left out on purpose.
+`npx shortwire setup --only battery,timer,alarm.add` makes a phone that runs only those. The phone itself keeps to the list.
 
 ## How it works
 
 1. Your computer signs a job and leaves it on [ntfy](https://ntfy.sh), an open-source notification service.
 2. A quiet ntfy notification starts the Shortcut **Shortwire** on the phone. iOS 27 lets a notification start a Shortcut.
-3. Shortwire checks the signature, runs the right pack and posts a signed answer.
+3. Shortwire checks the signature, runs the command and posts a signed answer.
 
 The answer comes from Apple's own actions and not from reading a picture of the screen, so there is no screen to misread.
 
@@ -52,11 +54,11 @@ npx shortwire doctor    # finds the step that does not work
 The code opens [a page with the steps](https://rooshosh.github.io/shortwire/), with your own setup filled in. Your key stays in the part of the link after the #, which a browser sends to nobody.
 
 1. Install [ntfy](https://apps.apple.com/app/ntfy/id1625396347), allow notifications, and subscribe to your topic.
-2. Copy the setup line and add the Shortcut **Shortwire**.
-3. **Switch its automation on, since it arrives switched off:** Edit, the small arrow after "ntfy", **Automation**. Then press its play button and paste the line.
-4. Add the packs you want.
+2. Add two Shortcuts: **Shortwire Commands** and **Shortwire**.
+3. **Switch on Shortwire's automation, since it arrives switched off:** the small arrow after "ntfy", then **Enabled**.
+4. Press **Connect Shortwire** on the page, then OK, and allow what iOS asks.
 
-A newer version of a Shortcut: delete the old one first. With two of the same name, iOS runs neither.
+That is about twenty taps. New commands later need two or three: add Shortwire Commands again and press **Replace**.
 [Every step in detail](packs/INSTALL.md), with what iOS asks and what to do if nothing happens. The files are [signed by Apple's tool, and you can check them against the source](dist-shortcuts/README.md).
 
 ### In your agent
@@ -77,13 +79,13 @@ changing are apart so that you can always allow the first and be asked about the
 - To keep it to yourself, run `npx shortwire serve` on your computer, with an address that the phone reaches, for example through Tailscale. Then ntfy
   only delivers the notification, which never says what the job is. Or [run your own ntfy](https://docs.ntfy.sh/install/).
 - **An agent can be fooled.** A web page or an email can contain text that tells it to do something with your phone. So have your client ask you before
-  `change_phone`, and add only the packs you want used. `url.open` can open any link, and `location` tells where you are.
+  `change_phone`, and allow only the commands you want used, with `setup --only`. `url.open` can open any link, and `location` tells where you are.
 - The setup line is a key to your phone. If somebody has seen it, run `npx shortwire setup --new` and paste the new one.
 
 ## Limits
 
-- **ntfy.sh passes only a few notifications on to iPhones**: about ten in one go and then ten an hour, and [until minute 23 of an hour many are lost](https://github.com/binwiederhier/ntfy/issues/2249). Commands in a row need
-  only one. ntfy is changing this.
+- **ntfy.sh passes only a few notifications on to iPhones**: about ten in one go and then ten an hour, and [until minute 23 of an hour many are lost](https://github.com/binwiederhier/ntfy/issues/2249). After a command the phone listens for about forty seconds more, so
+  commands in a row need only one. ntfy is changing this.
 - ntfy.sh also allows 250 messages a day, which is about 80 to 125 commands. Your own ntfy server or `shortwire serve` has more room.
 - Opening an app, a link or Maps needs an unlocked phone.
 - Every wake-up leaves one line in Notification Center, replaced each time.
@@ -95,8 +97,8 @@ changing are apart so that you can always allow the first and be asked about the
 
 ## Make your own command
 
-A pack is a short Python file that writes a Shortcut: see [packs/](packs/README.md). A command is listed only when it has run, and
-[the catalog](packs/catalog.json) says where. [More commands](packs/UNTESTED.md) are written and wait for somebody to try them on a phone: alarms, timers, notes,
-volume, AirPods. A report that one works, or does not, is very welcome.
+Commands are short Python functions that write a Shortcut: see [packs/](packs/README.md). A command is listed only when it has run, and
+[the catalog](packs/catalog.json) says where. [More commands](packs/UNTESTED.md) are written and wait for somebody to try them on a phone: setting the volume,
+music, AirPods, flashlight. A report that one works, or does not, is very welcome.
 
 [How it is built and why](DESIGN.md). MIT licence.

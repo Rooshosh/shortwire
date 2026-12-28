@@ -1,28 +1,23 @@
 # On the iPhone, step by step
 
-Seen in an iOS 27.0 simulator. What could not be tried there is marked.
+Tried on an iPad with iPadOS 27.3.1 on 28 December 2026. What was seen only in an iOS 27.0 simulator says so.
 
 ## Install
 
 `npx shortwire setup` shows a code. Scanned with the phone it opens a page with these steps and your own setup in it.
-The taps are counted for a phone that already has ntfy, without going from one app to the other.
 
-1. **ntfy.** Install it from the App Store, open it and press **Allow** when it asks to send notifications. Press **+** and subscribe to your topic.
-   (Not tried: the simulator had a stand-in for ntfy.)
-2. **Copy the setup line** on the page, then **Add Shortwire**, then **Add Shortcut** in Shortcuts. 3 taps, and you see Shortwire.
-3. **Edit**, then the small arrow after "ntfy", then switch **Automation** on. It arrives switched off. Leave **Notify** off. 3 taps.
-4. Press the **play button** at the bottom right. Shortwire asks for the setup line: hold a finger on the field, **Paste**, **Done**, **OK**. iOS asks:
-   Allow "Shortwire" to connect to your server? **Allow**. 6 taps.
+1. **ntfy.** Install it from the App Store and open it. Notifications: **Allow**. Critical alerts: **Don't Allow**, they are not needed. Press **+**, paste your topic, **Subscribe**.
+2. **Add Shortwire Commands**, then **Add Shortcut**. Back to the page: **Add Shortwire**, then **Add Shortcut**. 4 taps, and you see Shortwire.
+3. The small arrow after "ntfy", then switch **Enabled** on (iOS 27.0 calls it **Automation**, and there you press **Edit** first). It arrives switched off. Leave **Notify** off. 2 taps.
 
-   <img src="../docs/install/1-automation-off.png" width="230" alt="Shortwire in the editor, with Automation switched off"> <img src="../docs/install/2-automation-on.png" width="230" alt="The same with Automation switched on"> <img src="../docs/install/3-paste.png" width="230" alt="Shortwire asks for the setup line">
+   <img src="../docs/install/1-automation-off.png" width="230" alt="Shortwire in the editor, with Automation switched off"> <img src="../docs/install/2-automation-on.png" width="230" alt="The same with Automation switched on">
 
-5. **The packs you want:** **Add** on the page, then **Add Shortcut**. 2 taps each.
-6. **Press the play button on Shortwire Places, Shortwire Reminders and Shortwire Calendar once each**, in the list of all Shortcuts, and answer what iOS asks. Without a
-   command they only look up where the phone is, one reminder or one event, and show nothing. For Places iOS asks two things: Allow "Shortcuts" to use your location?
-   Press **Allow While Using App**. Allow "Shortwire Places" to access your current location? Press **Allow**. For the other two the simulator asked nothing; a phone may.
-   Without this, the first location command waited for a question that iOS does not show, failed after two minutes, and held up all others.
-7. On the computer run `npx shortwire doctor`. While it waits, press the play button on Shortwire and choose **Look for commands now**.
-   iOS asks: Allow "Shortwire" to run another shortcut? **Allow**.
+4. **Connect Shortwire** on the page. Connect this device to your computer? **OK**. Allow "Shortwire" to connect to your server? **Allow**. 3 taps.
+5. **Answer now** on the page, if your agent should use your location, calendar or reminders. iOS asks about the location only while somebody is looking. Without this, the first
+   location command waited for a question that did not show, failed after two minutes, and held up all others (simulator).
+6. On the computer: `npx shortwire doctor`. iOS asks once: Allow "Shortwire" to run another shortcut? **Allow**.
+
+**Without the page's Connect button:** copy the setup line, press the play button on Shortwire, tap the field, **Paste**, **Done**, **OK**.
 
 In the list of Shortcuts, only the round **play button** on a tile runs it. A tap elsewhere on the tile opens it.
 
@@ -36,12 +31,12 @@ A link of the kind `shortcuts://import-shortcut?url=…` does not work for them:
 
 ## A newer version
 
-**Delete the old one in Shortcuts first, then add the new one.** If you add it on top, iOS asks "Replace" or "Keep Both". Replace left both with the same name, and then iOS
-runs neither. If that has happened, Shortwire answers "This phone has more than one Shortwire Device": delete all but the newest.
+**Shortwire Commands:** add it again and press **Replace**. The new one takes its place, and the old one stays as "Shortwire Commands 2": delete that one. In iOS 27.0 (simulator) both
+kept the same name, and then iOS runs neither. Shortwire then answers "This phone has more than one Shortwire Commands": delete all but the newest.
 
-After a new version of Shortwire itself, paste the setup line again and look whether the automation is on. Both go with the old one.
+**Shortwire:** delete the old one first. Its setup line and its automation go with it, so do steps 3 and 4 again.
 
-A file that you download a second time is called "Shortwire Device 2", and so is the Shortcut. Delete the first one from Downloads before.
+A file that you download a second time is called "Shortwire Commands 2", and so is the Shortcut. Delete the first one from Downloads before. The buttons on the page do not have this problem.
 
 ## Change the setup line later
 
@@ -54,15 +49,15 @@ Other questions come the first time a command does something new. Unlock the pho
 | Question | Command | Press |
 |---|---|---|
 | A box with a place name and an address, "Don't Allow / Allow Once / Always Allow" | distance, travel-time | Always Allow |
-| Allow "Shortwire" to send 18 shortcuts to your server? | only when a pack is missing or there twice. No list is sent: Shortwire looked at the names to tell you so | either |
-| Allow "Shortwire Apps" to copy to the clipboard? | clipboard.set | Allow |
-| Allow "Shortwire Apps" to display notifications? | notify | Allow |
-| Allow "Shortwire Apps" to open "example.org"? | url.open, once for each website | Allow |
+| Allow "Shortwire" to send 18 shortcuts to your server? | only when Shortwire Commands is missing or there twice. No list is sent: Shortwire looked at the names to tell you so | either |
+| Allow "Shortwire Commands" to copy to the clipboard? | clipboard.set | Allow |
+| Allow "Shortwire Commands" to display notifications? | notify | Allow |
+| Allow "Shortwire Commands" to open "example.org"? | url.open, once for each website | Allow |
+| Allow "Shortwire" to send 1 Clock item to your server? The same for Settings, Notes, network information and others | the first command that reads such a thing | Always Allow |
 
-In the simulator iOS asked nothing for reminders and the calendar. A phone may ask for those too: we have not seen it on one yet. While a question waits, the
-command gives no answer.
+These questions also show when a notification started the command. While one waits, that command gives no answer and the others wait behind it.
 
-Adding a pack again, for example a newer version, brings its questions back.
+Adding Shortwire Commands again brings its questions back.
 
 ## What shows on the screen
 
@@ -87,14 +82,14 @@ What was tried in the simulator, each time with a phone at rest:
 
 Everything off is not recommended: we have not seen how quickly Apple delivers a push then.
 
-**Still to see with Apple's real push:** that a passive notification starts the automation, and that one which replaces the one before starts it again.
-The simulator got its notifications from the Mac, and the replacing ones from the stand-in app itself.
+**With Apple's real push, on the iPad:** a passive notification that replaces the one before started the automation 3 times, in 4 to 6 seconds, with another app in front and nothing to see
+on the screen. Others never came: tries in the first 20 minutes of an hour, and tries after more than ten in half an hour. Both are known limits of ntfy.sh, see the README.
 
 ## If nothing happens
 
 - Is the automation still on? A newer Shortwire arrives with it switched off.
 - "Automation failed" on the phone: a command failed there. After several in a row iOS waits, up to about two minutes, before it starts Shortwire again.
 - Commands a while apart take longer than those in a row. iOS starts the next run about 7 seconds after the last one ended.
-- One command waits and all others with it: it may be waiting for a question iOS does not show. Press the play button on its pack once in Shortcuts, as in step 6.
+- One command waits and all others with it: it may be waiting for a question iOS does not show. Press **Answer now** on the page, or the play button on Shortwire Commands.
 - After a restart the first command came through about 90 seconds later in the simulator. A phone has to be unlocked once first.
-- "Shortwire is not set up": press the play button on Shortwire and paste the setup line.
+- "Shortwire is not set up": press **Connect Shortwire** on the page.

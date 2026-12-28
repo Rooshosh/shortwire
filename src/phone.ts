@@ -1,11 +1,12 @@
 /** Runs one command on the phone and waits for its answer. */
+import { statSync, writeFileSync } from 'node:fs';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { check, type Catalog } from './catalog.js';
 import type { Channel } from './channel.js';
 import { makeJob, readAnswer, type Answer } from './job.js';
 
-/** After an answer the phone looks for more for about ten seconds, and needs no new notification. */
-const STILL_LISTENING = 7000;
+/** After an answer the phone looks for more for about forty seconds (LOOKS in packs/shortwire.py), and needs no new notification. */
+const STILL_LISTENING = 30_000;
 
 export interface Options {
   /** Seconds to wait for the answer. */
@@ -34,8 +35,25 @@ export class Phone {
     private readonly catalog: Catalog,
     private readonly key: string,
     /** When to notify the phone, in ms. One can be lost, but ntfy.sh passes only about ten an hour on, so not many. */
-    private readonly wakes = { asleep: [0, 15_000], awake: [3000, 15_000] },
-  ) {}
+    private readonly wakes = { asleep: [0, 15_000], awake: [10_000, 25_000] }, // awake, it looks at least every nine seconds
+    /** A file whose time says when the phone last answered, because every `shortwire run` is a process of its own. */
+    private readonly note?: string,
+  ) {
+    try {
+      if (note) this.lastAnswer = statSync(note).mtimeMs;
+    } catch {
+      // it has never answered
+    }
+  }
+
+  private answered(): void {
+    this.lastAnswer = Date.now();
+    try {
+      if (this.note) writeFileSync(this.note, '', { mode: 0o600 });
+    } catch {
+      // costs a notification next time, nothing more
+    }
+  }
 
   async run(name: string, given: Record<string, unknown>, { timeout = 40, signal }: Options = {}): Promise<unknown> {
     const command = this.catalog.find(name);
@@ -49,7 +67,7 @@ export class Phone {
       answer.catch(() => {}); // if sending fails first, that is the error to show
       await this.channel.send(job, stop);
       const { ok, answer: result, error } = await Promise.race([answer, this.wake(stop)]);
-      this.lastAnswer = Date.now();
+      this.answered();
       if (!ok) throw new Error(error || 'The phone could not do it, and did not say why.');
       return result;
     } catch (error) {
