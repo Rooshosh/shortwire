@@ -122,8 +122,15 @@ class Shortwire(unittest.TestCase):
         self.assertEqual(s.questions, [])
         self.assertNotIn('WFStoredContentGlobalValue', str(s.actions))
 
+    def test_notices_a_pack_that_is_there_twice(self):
+        [made] = [p['WFMatchTextPattern'] for p in parameters(shortwire.dispatcher()) if isinstance(p.get('WFMatchTextPattern'), dict)]
+        pattern = made['Value']['string'].replace('\ufffc', 'Shortwire Device')
+        self.assertTrue(re.search(pattern, '\nShortwire Device\nShortwire Device\n'))
+        self.assertTrue(re.search(pattern, '\nShortwire Device\nOther\nShortwire Device\n'))
+        self.assertFalse(re.search(pattern, '\nShortwire Device\nShortwire Device 2\nMy Shortwire Device\n'))
+
     def test_what_counts_as_a_setup_line(self):
-        [pattern] = [p['WFMatchTextPattern'] for p in parameters(shortwire.dispatcher()) if 'https' in p.get('WFMatchTextPattern', '')]
+        [pattern] = [p['WFMatchTextPattern'] for p in parameters(shortwire.dispatcher()) if 'https' in str(p.get('WFMatchTextPattern', ''))]
         good = 'https://ntfy.sh/sw-1-jobs/raw?poll=1&since=2m | https://ntfy.sh/sw-1-answers | ' + 'k' * 64 + ' |'
         self.assertTrue(re.match(pattern, good))
         for bad in ' |  |  |', good.replace('k', ''), good.replace('https://ntfy.sh/sw-1-answers', ''), 'x' + good:

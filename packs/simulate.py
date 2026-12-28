@@ -102,7 +102,7 @@ class Phone:
         note.write_text(json.dumps({**before, **now}))
 
     def set_up(self, line):
-        """Tap Shortwire and paste the setup line, as a person does."""
+        """Start Shortwire and paste the setup line, as a person does."""
         subprocess.run(['xcrun', 'simctl', 'pbcopy', self.udid], input=line, text=True)
         sh('xcrun', 'simctl', 'openurl', self.udid, f'shortcuts://run-shortcut?name={shortwire.NAME}')
         x, y = self.wait_for('Text')
@@ -144,8 +144,13 @@ class Phone:
                 self.tap(340, seen['Automation'][1])
             elif title:
                 self.tap(211, title[1] + 78)
-            elif 'Edit' in seen or 'Continue' in seen:
-                self.tap(*seen.get('Continue', seen.get('Edit')))
+            elif any('When I receive a notification' in words for words in seen):       # closed box, and not switched off
+                print('automation was on')
+                return
+            elif 'Edit' in seen:
+                self.tap(*seen['Edit'])
+            elif "What's New in Shortcuts" in seen and 'Continue' in seen:
+                self.tap(*seen['Continue'])
         raise SystemExit('Could not switch the automation on. Look at the simulator.')
 
     def screen(self):

@@ -25,12 +25,12 @@ def dispatcher():
 
     s.section = 'setup'
     s.set('line', s.do('getstoredcontent', 'Stored Content', WFStoredContentKey=SETUP))
-    # A notification hands itself over as input, and a person who taps hands over nothing. Only a person may be asked:
+    # A notification hands itself over as input, and a person who presses play hands over nothing. Only a person may be asked:
     # with nobody there a question would wait until iOS ends the run.
     with s.if_(INPUT, 'has a value') as woken:
         with s.if_(var('line'), 'has no value'):
             s.do('notification', WFNotificationActionTitle='Shortwire is not set up',
-                 WFNotificationActionBody='Open the Shortcuts app and tap Shortwire. It asks for the setup line.')
+                 WFNotificationActionBody='Open the Shortcuts app and press the play button on Shortwire. It asks for the setup line.')
             s.do('exit')
         woken.otherwise()
         _by_hand(s)
@@ -56,7 +56,7 @@ def dispatcher():
 
 
 def _by_hand(s):
-    """What a tap does: ask for the setup line, or offer a new one. Then the run goes on, so that iOS asks what it has to
+    """What the play button does: ask for the setup line, or offer a new one. Then the run goes on, so that iOS asks what it has to
     ask, for example about the server, while somebody is there to answer."""
     s.set('ask', s.text('yes'))
     with s.if_(var('line'), 'has a value'):
@@ -76,7 +76,7 @@ def _by_hand(s):
         s.do('setstoredcontent', WFStoredContentKey=SETUP, WFInput=text(given))
         s.set('line', given)
         s.do('alert', WFAlertActionTitle='Shortwire is set up', WFAlertActionCancelButtonShown=False, WFAlertActionMessage=
-             'Now switch its automation on: Edit, the arrow after "ntfy", Automation. Shortwire looks for commands for a few seconds; if iOS asks something, allow it.')
+             'Its automation has to be on too: Edit, the arrow after "ntfy", Automation. Now Shortwire looks for commands for a few seconds. If iOS asks something, allow it.')
 
 
 def _take_turn(s):
@@ -141,6 +141,10 @@ def _check(s, job, name):
     s.set('problem', s.text('none'))
     with s.if_(var('installed'), 'does not contain', text('\n', name, '\n')):
         s.set('problem', s.text(name, ' is not on this phone. Add that pack first.'))
+    # "Replace" on a newer version of a pack can leave both (iOS 27.0), and then iOS finds neither by name.
+    twice = s.do('text.match', 'Matches', text=text(var('installed')), WFMatchTextPattern=text(r'\n', name, r'\n(?:[\s\S]*\n)?', name, r'\n'))
+    with s.if_(twice, 'has a value'):
+        s.set('problem', s.text('This phone has more than one ', name, '. Delete all but the newest in the Shortcuts app.'))
     with s.if_(name, 'begins with', NAME + ' ') as ours:
         ours.otherwise()
         s.set('problem', s.text('Shortwire runs only Shortcuts whose name begins with "Shortwire ".'))
