@@ -20,4 +20,7 @@ jobs:
       - run: test "v$(node -p "require('./package.json').version")" = "$GITHUB_REF_NAME"
       - run: npm ci --ignore-scripts
       - run: npm test
-      - run: npm publish --access public
+      - name: Publish, unless this version is out already
+        run: |
+          name=$(node -p "require('./package.json').name + '@' + require('./package.json').version")
+          npm view "$name" version 2>/dev/null | grep -q . || npm publish --access public
