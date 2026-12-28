@@ -305,17 +305,6 @@
    ]
   },
   {
-   "name": "reminders.lists",
-   "pack": "reminders",
-   "kind": "read",
-   "does": "The names of the reminder lists.",
-   "args": [],
-   "ios": "27.0",
-   "tested": [
-    "simulator, iOS 27.0"
-   ]
-  },
-  {
    "name": "reminder.add",
    "pack": "reminders",
    "kind": "change",

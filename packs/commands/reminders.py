@@ -27,10 +27,6 @@ def make(only):
         p.give_list(p.find('filter.reminders', ('Is Completed', IS, False), ('Due Date', BETWEEN, (p.date('after'), p.date('before'))),
                            limit=p.number_or('limit', 10), sort='Due Date'), row)
 
-    @p.command('reminders.lists', 'read', 'The names of the reminder lists.')
-    def _():
-        p.give_list(p.intent('com.apple.reminders', 'ListEntity', 'Lists', _title='Reminders'), lambda one: {'name': one})
-
     @p.command('reminder.add', 'change', 'Add a reminder to the default list.', arg('title', 'string', 'what to remember'),
                arg('due', 'string', f'when to be reminded, such as {WHEN}', required=False), arg('notes', 'string', 'more text', required=False))
     def _():

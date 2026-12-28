@@ -40,10 +40,6 @@ def make(only):
     def _():
         p.do('seek', WFSeekBehavior=p.arg('how'), WFTimeInterval=quantity(p.number('seconds'), 'sec'))
 
-    @p.command('music.play', 'change', 'Play from the Music app by name.', arg('what', 'string', 'song, artist, album or playlist'))
-    def _():
-        p.intent('com.apple.ShortcutsActions', 'PlayMusicTopHitAction', music=text(p.arg('what')))
-
     @p.command('speak', 'change', 'Say something aloud on the phone.', arg('text', 'string', 'what to say'),
                arg('language', 'string', 'such as en-US or nb-NO; the language of the phone if left out', required=False))
     def _():

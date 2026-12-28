@@ -45,6 +45,8 @@ its first look. So Shortwire looks at about 1, 2, 4, 7 and 11 s, and starts over
 - **Two Shortcuts with the same name stop both.** Adding one that is there makes iOS ask "Replace" or "Keep Both", and Replace left both in the library (iOS 27.0
   simulator, from a file and from an iCloud link). Run by name, iOS then finds neither. Shortwire sees it and answers which one to delete.
 - **Only iCloud links open Shortcuts straight from a web page.** `shortcuts://import-shortcut?url=` refuses every other address without asking for it.
+- **A shared Shortcut may contain only actions that iOS allows in one.** With any other it says "This shortcut can't be imported because it contains features not supported on
+  this device", and the log names the action. Finding reminder lists and playing music by name are refused, so neither is a command. Every signed file has to be added once by hand.
 - **After a run iOS waits about 7 s before it starts the next**, also for a notification that came during the run. Seen in the simulator. A job that comes while a run is still
   looking is taken by that run.
 - **A quiet notification starts the automation too**: low priority, which the ntfy app makes "passive", and with a fixed `Sequence-ID`, which ntfy makes the collapse id, so

@@ -33,7 +33,6 @@ AirPods or phone line, and refuses some settings. To try them on a phone:
 - `play.next`: not run with music
 - `play.previous`: not run with music
 - `play.seek`: not run
-- `music.play`: no Music app to check with
 
 ## Shortwire AirPods
 

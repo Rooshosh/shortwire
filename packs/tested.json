@@ -92,9 +92,6 @@
  "reminders.find": [
   "simulator, iOS 27.0"
  ],
- "reminders.lists": [
-  "simulator, iOS 27.0"
- ],
  "speak": [
   "simulator, iOS 27.0"
  ],

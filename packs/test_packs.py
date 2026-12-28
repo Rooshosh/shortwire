@@ -172,6 +172,13 @@ class Catalog(unittest.TestCase):
                 self.assertIn(argument['type'], ('string', 'number', 'boolean'))
                 self.assertNotEqual(argument['name'], 'command')
 
+    def test_nothing_that_ios_refuses_to_import(self):
+        """iOS adds a shared Shortcut only if it allows every action in it, and names the others in its log. Only adding the
+        signed file shows this: simulate.py writes to the library and skips the check."""
+        refused = {'com.apple.reminders.ListEntity', 'com.apple.ShortcutsActions.PlayMusicTopHitAction'}
+        for s in EVERYTHING:
+            self.assertFalse(refused & {a['WFWorkflowActionIdentifier'] for a in s.actions}, s.name)
+
     def test_nothing_sends_calls_deletes_or_pays(self):
         for s in EVERYTHING:
             for action in s.actions:
