@@ -57,12 +57,35 @@ export async function loadSettings(): Promise<Settings> {
   return settings;
 }
 
+const PAGE = 'https://rooshosh.github.io/shortwire/';
+
+/**
+ * The page that takes a person through the steps on the phone. What is theirs comes after the #, which a browser keeps
+ * to itself. site/index.html makes the setup line from it again.
+ */
+export function phonePage(s: Settings): string {
+  const own: [string, string | undefined][] = [
+    ['t', s.topic],
+    ['k', s.key],
+    ['n', s.ntfy === 'https://ntfy.sh' ? undefined : s.ntfy],
+    ['a', s.relay ? undefined : authOf(s)],
+    ['r', s.relay],
+    ['rk', s.relayKey],
+  ];
+  return `${PAGE}#${own.flatMap(([name, value]) => (value ? [`${name}=${encodeURIComponent(value)}`] : [])).join('&')}`;
+}
+
+/** A Shortcut cannot be given a header for one server only, and ntfy takes its token in the address too. */
+function authOf(s: Settings): string {
+  return s.ntfyToken ? Buffer.from(`Bearer ${s.ntfyToken}`).toString('base64url') : '';
+}
+
 /** The one line that is pasted into the Shortcut. packs/shortwire.py reads it. */
 export function setupLine(s: Settings): string {
   const at = s.relay ?? `${s.ntfy}/${s.topic}-`;
   const slash = s.relay ? '/' : '';
-  // A Shortcut cannot be given a header for one server only, and ntfy takes its token in the address too.
-  const auth = !s.relay && s.ntfyToken ? `auth=${Buffer.from(`Bearer ${s.ntfyToken}`).toString('base64url')}` : '';
+  const token = s.relay ? '' : authOf(s);
+  const auth = token && `auth=${token}`;
   return JSON.stringify({
     v: 1,
     jobs: `${at}${slash}jobs/raw?poll=1&since=2m${auth && `&${auth}`}`,

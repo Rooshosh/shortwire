@@ -6,8 +6,9 @@ import { Channel } from './channel.js';
 import { doctor } from './doctor.js';
 import { serveMcp } from './mcp.js';
 import { Phone } from './phone.js';
+import { forTerminal, qr } from './qr.js';
 import { relay } from './relay.js';
-import { loadSettings, newSettings, saveSettings, settingsFile, setupLine } from './settings.js';
+import { loadSettings, newSettings, phonePage, saveSettings, settingsFile, setupLine } from './settings.js';
 import { version } from './version.js';
 
 const HELP = `Let an agent use your iPhone.
@@ -57,22 +58,26 @@ async function setup(): Promise<void> {
     throw new Error('shortwire is set up already. To change servers, add --new. The phone then needs the new line.');
   }
   const settings = await loadSettings();
-  console.log(`
-On the iPhone (iOS 27 or later):
+  const line = setupLine(settings);
+  const page = phonePage(settings);
+  if (process.stdout.isTTY) {
+    console.log(`\nPoint the camera of your iPhone or iPad (iOS 27 or later) at this. It opens a page with the steps:\n\n${forTerminal(qr(page))}\n`);
+    console.log(`It holds a key to your phone, so keep it to yourself. No camera? Open this there:\n\n${page}\n`);
+  } else {
+    console.log(`\nOpen this on the iPhone or iPad (iOS 27 or later). It holds a key to your phone, so keep it to yourself:\n\n${page}\n`);
+  }
+  console.log(`The steps, in short:
 
 1. Install the free app ntfy, allow notifications, and subscribe to this topic${settings.ntfy === 'https://ntfy.sh' ? '' : ` on ${settings.ntfy}`}:
 
    ${settings.topic}
 
-2. Add the Shortcut "Shortwire" and the packs you want:
+2. Add the Shortcut "Shortwire", tap it in the Shortcuts app and paste this:
 
-   https://github.com/Rooshosh/shortwire#on-the-phone
+   ${line}
 
-   When it asks for the setup line, paste this. It is a key to your phone, so keep it to yourself:
-
-   ${setupLine(settings)}
-
-3. Then run: shortwire doctor
+3. Switch on its automation, and add the packs you want.
+4. Here: shortwire doctor
 `);
   if (!settings.relay) {
     console.log(`Whoever runs ${new URL(settings.ntfy).host} can read what your agent asks and what the phone answers.\nTo keep that on your own computer, see: shortwire serve\n`);

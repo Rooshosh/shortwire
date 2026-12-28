@@ -18,7 +18,7 @@ export class NoAnswer extends Error {
     super(
       forged
         ? 'An answer came, but not with the right signature, so it was not used. The phone and this computer probably have different keys: ' +
-            'run "shortwire setup" and paste the line into Shortwire on the phone again.'
+            'run "shortwire setup" tap Shortwire on the phone and paste the line again.'
         : `The phone did not answer within ${seconds} seconds. The command may have run, or may still run within two minutes, so look before you repeat a change. ` +
             'If this was the first try, run "shortwire doctor". Otherwise check that the phone is online, and look for a question from Shortcuts on its screen.',
     );

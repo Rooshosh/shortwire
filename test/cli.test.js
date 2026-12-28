@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
 import { mkdtemp, readFile, rm, stat } from 'node:fs/promises';
@@ -6,7 +7,8 @@ import { join } from 'node:path';
 import { after, test } from 'node:test';
 import { Catalog, check, usage } from '../dist/catalog.js';
 import { makeJob, sign } from '../dist/job.js';
-import { newSettings, setupLine } from '../dist/settings.js';
+import { qr } from '../dist/qr.js';
+import { newSettings, phonePage, setupLine } from '../dist/settings.js';
 import { fakeNtfy, fakePhone } from './fakes.js';
 
 const folder = await mkdtemp(join(tmpdir(), 'shortwire-'));
@@ -72,4 +74,20 @@ test('the setup line fits a private ntfy server and an own relay', () => {
   assert.equal(own.jobs, 'https://me.example/jobs/raw?poll=1&since=2m');
   assert.equal(own.answers, 'https://me.example/answers');
   assert.ok(own.relay_key && own.relay_key !== own.key);
+});
+
+test('the link for the phone keeps what is personal behind the #', () => {
+  const plain = newSettings('https://ntfy.sh');
+  const [page, own] = phonePage(plain).split('#');
+  assert.equal(page, 'https://rooshosh.github.io/shortwire/');
+  assert.equal(own, `t=${plain.topic}&k=${plain.key}`);
+  const more = new URLSearchParams(phonePage(newSettings('https://ntfy.example', 'tk_1', 'https://me.example')).split('#')[1]);
+  assert.deepEqual([more.get('n'), more.get('r'), more.has('rk'), more.has('a')], ['https://ntfy.example', 'https://me.example', true, false]);
+});
+
+test('QR codes are the ones that two independent readers could read', () => {
+  // Every version from 1 to 20 was read back with zbar when this was written; these are three of them.
+  const print = text => createHash('sha256').update(qr(text).map(row => row.map(Number).join('')).join('\n')).digest('hex').slice(0, 16);
+  assert.deepEqual(['shortwire', 'shortwire '.repeat(16), 'shortwire '.repeat(80)].map(print), ['26f07377fbc613a4', '3ed819e20663df2f', '5dbe65abe85d4383']);
+  assert.throws(() => qr('x'.repeat(859)), /Too long/);
 });

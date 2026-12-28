@@ -39,9 +39,9 @@ export async function doctor(settings: Settings, catalog: Catalog, say: (line: s
 const CHECKS = `
 Look at the phone, in this order:
 1. Did a notification called "shortwire" arrive? If not: ntfy needs permission to notify, and must subscribe to the topic that "shortwire setup" shows.
-2. In Shortcuts, under Automation, is the one for ntfy there and switched on?
-3. Run the Shortcut "Shortwire" by hand. If it asks for permission, answer Always Allow, and try again.
-4. Is the setup line in "Shortwire" the one that "shortwire setup" shows now?`;
+2. In Shortcuts, open "Shortwire" for editing. Is its automation switched on? It arrives switched off.
+3. Run "shortwire doctor" again, tap "Shortwire" right away and choose "Look for commands now". If iOS asks for permission, allow it.
+4. If it says that the keys differ: run "shortwire setup" and paste that line into "Shortwire".`;
 
 async function reach(url: string, headers?: Record<string, string>): Promise<void> {
   let response: Response;

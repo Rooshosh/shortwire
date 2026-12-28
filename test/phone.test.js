@@ -77,7 +77,7 @@ for (const kind of ['ntfy', 'own relay']) {
     assert.equal(await doctor(settings, catalog, line => said.push(line)), true);
     ntfy.onPublish = () => {};
     assert.equal(await doctor(settings, catalog, line => said.push(line), 0.3), false);
-    assert.match(said.at(-1), /Always Allow/);
+    assert.match(said.at(-1), /arrives switched off/);
   });
 }
 
