@@ -4,7 +4,7 @@ DESIGN.md has the messages. Two things about Shortcuts shape this file. An actio
 nothing can catch that, so whatever can be checked is checked first. And every wake-up starts a run of its own, also
 while another is going, so the runs have to agree on who takes a job: the newest does, see `_take_turn`.
 """
-from shortcut import NUMBER, Shortcut, dictionary, number, rows, text, var
+from shortcut import INPUT, NUMBER, Shortcut, dictionary, number, rows, text, var
 
 NAME = 'Shortwire'
 NTFY = {'BundleIdentifier': 'io.heckel.ntfy', 'Name': 'ntfy', 'TeamIdentifier': 'YXQ4AMS4B4'}
@@ -14,21 +14,27 @@ LOOKS = 5               # looks without a job before it stops, at about 1, 2, 4,
                         # allows; and ntfy.sh hands out a job only 1.3 s after it was sent, so the first look may find nothing
 KEPT = 3700             # characters of ids remembered, a hundred of them, so a job that comes twice runs once
 SEEN, TURN = 'shortwire-seen', 'shortwire-turn'        # names in what Shortcuts stores between runs
+SETUP = 'shortwire-setup'       # kept for this Shortcut alone: another one that asks for the same name gets nothing
 QUESTION = 'Paste the setup line that "shortwire setup" shows on your computer. It starts with { and ends with }.'
+LOOK, REPLACE = 'Look for commands now', 'Paste a new setup line'
 
 
-def dispatcher(setup_line=''):
+def dispatcher():
     s = Shortcut(NAME)
     s.automation('WFNotificationTrigger', SelectedApps=NTFY, Conditions=rows(('Title', 0, {'Title': WAKE_TITLE})))
 
     s.section = 'setup'
-    line = s.text(setup_line)
-    s.ask_at_import('WFTextActionText', QUESTION)
-    setup = s.set('setup', s.do('detect.dictionary', 'Dictionary', WFInput=line))
-    with s.if_(setup.key('jobs'), 'has no value'):
-        s.do('notification', WFNotificationActionTitle='Shortwire is not set up', WFNotificationActionBody=text(
-            'Open its details in the Shortcuts app, then Import Questions, Customize Shortcut, and paste the setup line.'))
-        s.do('exit')
+    s.set('line', s.do('getstoredcontent', 'Stored Content', WFStoredContentKey=SETUP))
+    # A notification hands itself over as input, and a person who taps hands over nothing. Only a person may be asked:
+    # with nobody there a question would wait until iOS ends the run.
+    with s.if_(INPUT, 'has a value') as woken:
+        with s.if_(var('line'), 'has no value'):
+            s.do('notification', WFNotificationActionTitle='Shortwire is not set up',
+                 WFNotificationActionBody='Open the Shortcuts app and tap Shortwire. It asks for the setup line.')
+            s.do('exit')
+        woken.otherwise()
+        _by_hand(s)
+    setup = s.set('setup', s.do('detect.dictionary', 'Dictionary', WFInput=s.text(var('line'))))
     s.set('installed', s.text('\n', s.do('getmyworkflows', 'My Shortcuts'), '\n'))
     s.set('idle', s.do('number', 'Number', WFNumberActionNumber=0))
 
@@ -47,6 +53,30 @@ def dispatcher(setup_line=''):
             s.do('exit')
         s.do('delay', WFDelayTime=var('idle'))
     return s
+
+
+def _by_hand(s):
+    """What a tap does: ask for the setup line, or offer a new one. Then the run goes on, so that iOS asks what it has to
+    ask, for example about the server, while somebody is there to answer."""
+    s.set('ask', s.text('yes'))
+    with s.if_(var('line'), 'has a value'):
+        choices = s.do('text.split', 'Split Text', text=f'{LOOK}\n{REPLACE}', WFTextSeparator='New Lines')
+        chosen = s.do('choosefromlist', 'Chosen Item', WFInput=choices, WFChooseFromListActionPrompt='Shortwire is set up.')
+        with s.if_(chosen, 'is', LOOK):
+            s.set('ask', s.text('no'))
+    with s.if_(var('ask'), 'is', 'yes'):
+        given = s.text(s.do('ask', 'Ask for Input', WFAskActionPrompt=QUESTION, WFInputType='Text'))
+        read = s.do('detect.dictionary', 'Dictionary', WFInput=given)
+        # All of it in one text, so that one look tells whether something is missing.
+        parts = s.text(read.key('jobs'), ' | ', read.key('answers'), ' | ', read.key('key'), ' |')
+        whole = s.do('text.match', 'Matches', text=text(parts), WFMatchTextPattern=r'^https?://\S+ \| https?://\S+ \| \S{16,} \|$')
+        with s.if_(whole, 'has no value'):
+            s.do('alert', WFAlertActionTitle='That is not the setup line', WFAlertActionMessage=QUESTION, WFAlertActionCancelButtonShown=False)
+            s.do('exit')
+        s.do('setstoredcontent', WFStoredContentKey=SETUP, WFInput=text(given))
+        s.set('line', given)
+        s.do('alert', WFAlertActionTitle='Shortwire is set up', WFAlertActionCancelButtonShown=False, WFAlertActionMessage=
+             'Now switch its automation on: Edit, the arrow after "ntfy", Automation. Shortwire looks for commands for a few seconds; if iOS asks something, allow it.')
 
 
 def _take_turn(s):

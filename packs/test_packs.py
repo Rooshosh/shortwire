@@ -103,11 +103,31 @@ class Shape(unittest.TestCase):
 
 
 class Shortwire(unittest.TestCase):
-    def test_asks_for_the_setup_line_and_holds_none(self):
+    def test_asks_only_a_person(self):
+        """Everything that waits for an answer is in the branch for a tap, never where a notification can lead."""
+        depth, tapped = 0, None
+        for action in shortwire.dispatcher().actions:
+            kind, p = action['WFWorkflowActionIdentifier'].split('.')[-1], action['WFWorkflowActionParameters']
+            if kind == 'conditional':
+                if p['WFControlFlowMode'] == 0 and 'ExtensionInput' in str(p.get('WFInput')):
+                    tapped = p['GroupingIdentifier']
+                if p['GroupingIdentifier'] == tapped:
+                    depth = p['WFControlFlowMode']      # 0 woken, 1 tapped, 2 both
+            if kind in ('ask', 'alert', 'choosefromlist'):
+                self.assertEqual(depth, 1, kind)
+        self.assertEqual(depth, 2)
+
+    def test_holds_no_setup_line_and_keeps_it_to_itself(self):
         s = shortwire.dispatcher()
-        [question] = s.questions
-        asked = s.actions[question['ActionIndex']]
-        self.assertEqual((asked['WFWorkflowActionIdentifier'], asked['WFWorkflowActionParameters']['WFTextActionText']), ('is.workflow.actions.gettext', ''))
+        self.assertEqual(s.questions, [])
+        self.assertNotIn('WFStoredContentGlobalValue', str(s.actions))
+
+    def test_what_counts_as_a_setup_line(self):
+        [pattern] = [p['WFMatchTextPattern'] for p in parameters(shortwire.dispatcher()) if 'https' in p.get('WFMatchTextPattern', '')]
+        good = 'https://ntfy.sh/sw-1-jobs/raw?poll=1&since=2m | https://ntfy.sh/sw-1-answers | ' + 'k' * 64 + ' |'
+        self.assertTrue(re.match(pattern, good))
+        for bad in ' |  |  |', good.replace('k', ''), good.replace('https://ntfy.sh/sw-1-answers', ''), 'x' + good:
+            self.assertFalse(re.match(pattern, bad), bad)
 
     def test_starts_from_ntfy_only(self):
         [automation] = shortwire.dispatcher().automations

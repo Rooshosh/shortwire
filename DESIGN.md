@@ -34,6 +34,11 @@ its first look. So Shortwire looks at about 1, 2, 4, 7 and 11 s, and starts over
 ## What iOS does
 
 - **The automation arrives switched off.** The person switches it on once, in the editor. Changing the setup line leaves it on; adding the Shortcut again does not.
+- **Shortwire asks for the setup line itself, when a person taps it.** A Shortcut can also ask while it is being added. On that page "Add Shortcut" did nothing once the
+  answer was filled in (iOS 27.0 simulator, a signed file). A notification hands itself to the run as input and a tap hands over nothing, so only a tap ever asks. Woken without a setup
+  line, Shortwire shows "Shortwire is not set up" and ends.
+- **The setup line, with the key, is in what Shortcuts stores for Shortwire.** Another Shortcut that asked for it by name got nothing, in either way Shortcuts offers. Whoever holds
+  the unlocked phone can open Shortwire, change it and read it. Deleting Shortwire, or replacing it by a new version, takes the line with it: paste it again.
 - **A failed action ends the run and shows a notification, and no answer comes.** Nothing in a Shortcut can catch it. A pack therefore checks what it can first.
 - **Every wake-up starts a run of its own, also while another is going.** With two wake-ups close together one job ran twice. Now each run writes down a number, waits a
   second and stops as soon as another number is there: only the newest run takes jobs. It adds a second to the first command, and none to those that follow within the 12 s.

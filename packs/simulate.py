@@ -83,11 +83,12 @@ class Phone:
             time.sleep(3)
             self.say_yes()
 
-    def install(self, shortcuts):
+    def install(self, shortcuts, line):
         """Put in the ones that changed. A new Shortwire arrives with its automation off, as on a phone."""
         note = WORK / f'installed-{self.udid}.json'
         before = json.loads(note.read_text()) if note.exists() else {}
         now = {s.name: hashlib.sha256(s.file()).hexdigest() for s in shortcuts}
+        now[shortwire.NAME] += line
         changed = [s for s in shortcuts if before.get(s.name) != now[s.name]]
         if not changed:
             return
@@ -97,7 +98,35 @@ class Phone:
             print(sh('xcrun', 'simctl', 'spawn', self.udid, self.tools / 'library', 'put', folder).strip())
         if shortwire.NAME in [s.name for s in changed]:
             self.turn_on()
+            self.set_up(line)
         note.write_text(json.dumps({**before, **now}))
+
+    def set_up(self, line):
+        """Tap Shortwire and paste the setup line, as a person does."""
+        subprocess.run(['xcrun', 'simctl', 'pbcopy', self.udid], input=line, text=True)
+        sh('xcrun', 'simctl', 'openurl', self.udid, f'shortcuts://run-shortcut?name={shortwire.NAME}')
+        x, y = self.wait_for('Text')
+        while 'Paste' not in self.screen():
+            sh(self.axe, 'touch', '-x', x + 60, '-y', y, '--down', '--up', '--delay', '1', '--udid', self.udid)
+            time.sleep(.5)
+        for button in 'Paste', 'Done', 'OK':
+            self.tap(*self.wait_for(button))
+        for _ in range(14):     # it goes on looking for commands, and iOS asks about the server
+            time.sleep(.8)
+            question = self.say_yes()
+            if question:
+                print('asked:', question)
+        sh(self.axe, 'button', 'home', '--udid', self.udid)
+        print('set up')
+
+    def wait_for(self, words):
+        for _ in range(30):
+            seen = self.screen()
+            if words in seen:
+                time.sleep(.4)
+                return seen[words]
+            time.sleep(.3)
+        raise SystemExit(f'"{words}" did not come up. Look at the simulator.')
 
     def turn_on(self):
         """Open Shortwire in the editor and switch its automation on."""
@@ -213,7 +242,7 @@ def start(packs):
     if '--ntfy' not in sys.argv:
         threading.Thread(target=http.server.ThreadingHTTPServer(('127.0.0.1', PORT), Relay).serve_forever, daemon=True).start()
     phone = Phone()
-    phone.install([shortwire.dispatcher(setup_line(server)), *packs])
+    phone.install([shortwire.dispatcher(), *packs], setup_line(server))
     return server, phone
 
 
