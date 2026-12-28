@@ -980,6 +980,7 @@
    ],
    "ios": "27.0",
    "tested": [
+    "iPad, iPadOS 27.3.1",
     "simulator, iOS 27.0"
    ]
   },

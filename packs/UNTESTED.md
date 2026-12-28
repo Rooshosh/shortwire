@@ -40,12 +40,8 @@ and refuses some settings. To try them on a phone:
 
 ## Also to look at on a phone
 
-- The whole way with the real ntfy app, from a locked phone in a pocket. The stand-in in the simulator received its notifications from the Mac.
-- Adding the signed files: what iOS shows, and whether the automation arrives switched off as it did here.
-- **With Apple's real push:** that a quiet ("passive") notification starts the automation, that one which replaces the one before starts it again, and how long
-  each takes, also with Lock Screen and Banners off.
-- What iOS asks when Shortwire Places, Reminders and Calendar are tapped once.
-- What iOS asks for Shortwire itself. The simulator asked nothing.
-- A locked phone. The simulator has no passcode and always says it is unlocked. `app.open`, `url.open`, `home-screen` and `directions` should
-  answer that the phone is locked.
-- Values that a simulator does not have: battery level, brightness and volume in `state`.
+- **Starts by push, many of them:** how many of ten arrive when they are five minutes apart, from a locked phone, and with Lock Screen and Banners off. On the iPad 3 of 5 cold starts worked in ntfy's
+  good minutes; the other two came after ntfy.sh's limit for one topic was used up.
+- A phone that is locked: `app.open`, `url.open`, `home-screen` and `directions` should answer that it is.
+- `setup --only`: that the phone refuses a command that is not in the list. Built and tested here, not yet seen on a device.
+- The last change of both files (a longer look for commands, no question about "output 1 location") was made after the iPad was handed back.

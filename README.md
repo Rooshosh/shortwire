@@ -15,7 +15,7 @@ the table with something else on its screen. No jailbreak, no cable, no develope
 
 ## What it can do
 
-57 commands, all in one Shortcut. 53 have run on an iPad with iPadOS 27.3.1, the other 4 (sound and Do Not Disturb) in Apple's simulator.
+57 commands, all in one Shortcut. 54 have run on an iPad with iPadOS 27.3.1, the other 3 (sound and Do Not Disturb) in Apple's simulator.
 
 | | Reads | Changes |
 |---|---|---|
