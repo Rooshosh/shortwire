@@ -22,7 +22,9 @@ export class Channel {
     if (!this.settings.relay && Buffer.byteLength(text) > NTFY_LIMIT) {
       throw new Error('This is too long to send through ntfy, which takes about 4,000 characters. With a relay of your own there is room: see "shortwire serve".');
     }
-    await post(`${this.at}jobs`, text, this.headers, signal);
+    // Without this ntfy counts it as a notification for iPhones, of which it sends only a few an hour.
+    const headers = this.settings.relay ? this.headers : { ...this.headers, Firebase: 'no' };
+    await post(`${this.at}jobs`, text, headers, signal);
   }
 
   /**

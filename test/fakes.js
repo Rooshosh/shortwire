@@ -25,6 +25,7 @@ export async function fakeNtfy() {
       const message = { id: randomBytes(6).toString('hex'), time: Math.floor(Date.now() / 1000), event: 'message', topic, message: text };
       if (request.headers.title) message.title = request.headers.title;
       if (request.headers.priority) message.priority = request.headers.priority;
+      message.pushed = request.headers.firebase !== 'no' && url.searchParams.get('firebase') !== 'no';
       if (request.headers['sequence-id']) message.sequence_id = request.headers['sequence-id'];
       if (Buffer.byteLength(text) > 4096) {
         files.set(message.id, text);

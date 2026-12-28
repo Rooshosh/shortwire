@@ -82,7 +82,9 @@ changing are apart so that you can always allow the first and be asked about the
 
 ## Limits
 
-- ntfy.sh allows 250 messages a day, which is about 80 to 125 commands. Your own ntfy server or `shortwire serve` has more room.
+- **ntfy.sh passes only a few notifications on to iPhones**: about ten in one go and then ten an hour, and [until minute 23 of an hour many are lost](https://github.com/binwiederhier/ntfy/issues/2249). Commands in a row need
+  only one. ntfy is changing this.
+- ntfy.sh also allows 250 messages a day, which is about 80 to 125 commands. Your own ntfy server or `shortwire serve` has more room.
 - Opening an app, a link or Maps needs an unlocked phone.
 - Every wake-up leaves one line in Notification Center, replaced each time.
 - An action that fails in a Shortcut ends it without an answer. shortwire then says that the command may have run, and does not guess.

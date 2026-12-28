@@ -33,8 +33,8 @@ export class Phone {
     private readonly channel: Channel,
     private readonly catalog: Catalog,
     private readonly key: string,
-    /** When to notify the phone, in ms. A notification can be lost, and one that finds the phone awake does no harm. */
-    private readonly wakes = { asleep: [0, 6000, 12000], awake: [3000, 9000] },
+    /** When to notify the phone, in ms. One can be lost, but ntfy.sh passes only about ten an hour on, so not many. */
+    private readonly wakes = { asleep: [0, 15_000], awake: [3000, 15_000] },
   ) {}
 
   async run(name: string, given: Record<string, unknown>, { timeout = 40, signal }: Options = {}): Promise<unknown> {

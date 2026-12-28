@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-//tnUbyi24CMRJUZP99i9zmKG33eu3DaAZMwWhJBHvA='; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-NAyD/ep8klD32PqG4Upe6divhnyxu/2QSh/NgWMwYBw='; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
@@ -70,7 +70,7 @@ a { color: var(--act) }
 <ol class="with" hidden>
   <li>
     <h2>Get ntfy</h2>
-    <p>It wakes Shortwire up. Open it once and allow notifications.</p>
+    <p>It wakes Shortwire up. Open it once and allow notifications. Critical alerts are not needed: press <b>Don't Allow</b>.</p>
     <a class="button" href="https://apps.apple.com/app/ntfy/id1625396347">ntfy in the App Store</a>
   </li>
   <li>
@@ -94,7 +94,7 @@ a { color: var(--act) }
     <h2>Switch it on and start it</h2>
     <p>In the Shortcuts app, with Shortwire open:</p>
     <ul>
-      <li>Press <b>Edit</b>, then the small arrow after "ntfy", and turn <b>Automation</b> on.</li>
+      <li>Press <b>Edit</b>, then the small arrow after "ntfy", and turn <b>Enabled</b> on (called <b>Automation</b> in iOS 27.0).</li>
       <li>Press the play button at the bottom right.</li>
       <li>Hold a finger on the field, <b>Paste</b>, <b>Done</b>, <b>OK</b>.</li>
       <li>If iOS asks whether Shortwire may connect, press <b>Allow</b>.</li>
@@ -156,7 +156,7 @@ function setupLine(own) {
   return JSON.stringify({
     v: 1,
     jobs: at + 'jobs/raw?poll=1&since=2m' + (auth && '&' + auth),
-    answers: at + 'answers' + (auth && '?' + auth),
+    answers: at + 'answers' + (own.r ? '' : '?firebase=no' + (auth && '&' + auth)),
     key: own.k,
     ...(own.rk && { relay_key: own.rk }),
   });

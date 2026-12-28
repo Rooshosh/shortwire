@@ -86,6 +86,7 @@ test('the notification does not say what the job is', async () => {
   await phone.run('volume', { level: 30 });
   const [wake] = ntfy.published.filter(m => m.title === 'shortwire');
   assert.doesNotMatch(JSON.stringify(wake), /volume|level/);
+  assert.equal(ntfy.published.filter(m => m.pushed).length, 1); // the job and the answer do not use up what ntfy.sh sends to iPhones
   assert.deepEqual([wake.priority, wake.sequence_id], ['low', 'wake']); // no banner, and one line instead of a stack
 });
 
