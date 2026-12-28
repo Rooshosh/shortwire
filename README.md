@@ -43,18 +43,21 @@ The answer comes from Apple's own actions and not from reading a picture of the 
 You need an iPhone or iPad with iOS 27 or later, and Node 20.3 or later on the computer.
 
 ```sh
-npx shortwire setup     # makes a key and says what to do on the phone
+npx shortwire setup     # shows a QR code: scan it with the phone
 npx shortwire doctor    # finds the step that does not work
 ```
 
 ### On the phone
 
-1. Install [ntfy](https://apps.apple.com/app/ntfy/id1625396347), press **Allow** for notifications, and subscribe to the topic that `setup` shows.
-2. Add the Shortcut **Shortwire**. When it asks for the setup line, paste the one from your computer.
-3. **Switch its automation on, since it arrives switched off.** In the Shortcuts app open Shortwire, press the small arrow after "ntfy" and turn on **Automation**.
-4. Add the packs you want. Tap **Places**, **Reminders** and **Calendar** once each, and answer what iOS asks.
+The code opens [a page with the steps](https://rooshosh.github.io/shortwire/), with your own setup filled in. Your key stays in the part of the link after the #, which a browser sends to nobody.
 
-[Every step in detail](packs/INSTALL.md), with what iOS asks and what to do if nothing happens.
+1. Install [ntfy](https://apps.apple.com/app/ntfy/id1625396347), allow notifications, and subscribe to your topic.
+2. Copy the setup line and add the Shortcut **Shortwire**.
+3. **Switch its automation on, since it arrives switched off:** Edit, the small arrow after "ntfy", **Automation**. Then press its play button and paste the line.
+4. Add the packs you want.
+
+A newer version of a Shortcut: delete the old one first. With two of the same name, iOS runs neither.
+[Every step in detail](packs/INSTALL.md), with what iOS asks and what to do if nothing happens. The files are [signed by Apple's tool, and you can check them against the source](dist-shortcuts/README.md).
 
 ### In your agent
 

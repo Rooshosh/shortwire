@@ -72,7 +72,7 @@ async function setup(): Promise<void> {
 
    ${settings.topic}
 
-2. Add the Shortcut "Shortwire", tap it in the Shortcuts app and paste this:
+2. Add the Shortcut "Shortwire", press its play button in the Shortcuts app and paste this:
 
    ${line}
 
