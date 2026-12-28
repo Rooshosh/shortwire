@@ -15,7 +15,7 @@ the table with something else on its screen. No jailbreak, no cable, no develope
 
 ## What it can do
 
-39 commands in eight packs. You choose which packs are on the phone, and an agent can do nothing else.
+38 commands in eight packs. You choose which packs are on the phone, and an agent can do nothing else.
 
 | Pack | Reads | Changes |
 |---|---|---|
@@ -23,7 +23,7 @@ the table with something else on its screen. No jailbreak, no cable, no develope
 | **Display** | | light or dark mode |
 | **Audio** | | say something aloud, play a sound |
 | **Focus** | which Focus is on | Do Not Disturb, also until a time |
-| **Reminders** | open ones, by title, by date, lists | add, move, tick off, open again |
+| **Reminders** | open ones, by title, by date | add, move, tick off, open again |
 | **Calendar** | next events, by date, by title | add an event |
 | **Places** | location, weather, places nearby, travel time, distance | show the way in Maps |
 | **Apps** | the open app, clipboard; ask the person a question and get the answer | open an app or a link, notification, clipboard |
