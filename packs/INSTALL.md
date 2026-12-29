@@ -84,7 +84,10 @@ What was tried in the simulator, each time with a phone at rest:
 Everything off is not recommended: we have not seen how quickly Apple delivers a push then.
 
 **With Bark itself, on an iPad** (iPadOS 27.3.1, 29 December 2026): 8 of 8 starts from rest gave an answer, in 8 to 9 seconds. For 7 of them the device's log shows that the run began about 4 seconds after the
-command; it missed the start of the other. Another app was in front, a Focus was on, and nothing showed on the screen in the picture taken during a start. Not yet tried: a locked device, and Bark's own notification settings changed.
+command; it missed the start of the other. Another app was in front, a Focus was on, and nothing showed on the screen in the picture taken during a start. Not yet tried: Bark's own notification settings changed.
+
+**Locked, with the screen off**, the same iPad answered 4 of 4 starts from rest, in 7 to 12 seconds, and stayed locked. `battery` and `time` ran; `url.open` answered that the phone is locked. The first try of a new command is
+better with the phone in hand, because iOS may ask something.
 
 ## If nothing happens
 

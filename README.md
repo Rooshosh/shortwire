@@ -13,7 +13,7 @@ $ npx shortwire run do-not-disturb state=on until=18:30
 ```
 
 Claude Code, Codex or any MCP client runs commands on a real iPhone or iPad through Apple's own Shortcuts. The phone can lie on
-the table with something else on its screen. No jailbreak, no cable, no developer account, no app of ours, and no Mac.
+the table, locked or with something else on its screen. No jailbreak, no cable, no developer account, no app of ours, and no Mac.
 
 ## What it can do
 
@@ -27,7 +27,7 @@ the table with something else on its screen. No jailbreak, no cable, no develope
 | **Clock** | alarms, time left on the timer | timer, stopwatch, add an alarm, switch one on or off |
 | **Reminders** | open ones, by title, by date | add, move, tick off, open again |
 | **Calendar** | next events, by date, by title | add an event |
-| **Notes** | find by title | new note |
+| **Notes** | find | new note |
 | **Places** | location, weather, places nearby, travel time, distance | show the way in Maps |
 | **Apps** | the open app, clipboard; ask the person a question and get the answer | open an app or a link, notification, clipboard |
 
@@ -90,7 +90,7 @@ changing are apart so that you can always allow the first and be asked about the
 - ntfy.sh allows 250 messages a day from one address, which is about 125 commands. Your own ntfy server or `shortwire serve` has more room.
 - **It is not instant.** On an iPad a command after a pause took about nine seconds: four until the notification had started the Shortcut, the rest to fetch, run and answer. After an answer
   the phone listens for about 45 seconds, and a command in that time took about seven.
-- Opening an app, a link or Maps needs an unlocked phone.
+- **Locked, it works too:** with the screen off an iPad read its battery and the time. Opening an app, a link or Maps needs an unlocked phone, and which other commands do is not known yet.
 - Every wake-up leaves one line in Notification Center, replaced each time.
 - An action that fails in a Shortcut ends it without an answer. shortwire then says that the command may have run, and does not guess.
 - **It cannot use an app that has no Shortcuts actions.** For that you need a tool that sees and taps the screen, such as

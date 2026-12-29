@@ -2,7 +2,7 @@
 
 **Let your agent use your iPhone, without tapping through its screen.** Claude Code, Codex or any MCP client runs commands on a real
 iPhone or iPad through Apple's own Shortcuts: set an alarm, read the battery, find a reminder, turn on Do Not Disturb.
-The phone can have something else on its screen. A locked phone has not been tried yet. No jailbreak, no Mac, no cable, no developer account.
+The phone can have something else on its screen, or be locked. No jailbreak, no Mac, no cable, no developer account.
 
 Screen-driving tools (phonedriver, agent-iphone) tap what a person would tap. They can do things shortwire cannot. We say so.
 
@@ -72,7 +72,8 @@ every other. `shortwire setup` waits for it. The wake-up is `level: passive` (no
   and started nothing, and a new installation cured it. `xcrun simctl spawn … log stream` shows "Biome trigger fired" and `runSource: trigger` for a real start. Check that and not only that an answer came: a run
   that is still listening answers too.
 - **After failed runs in a row iOS holds the automation back**, first for seconds, then up to about two minutes. Wake-ups in that time do nothing. Seen in the simulator.
-- **"Is" in a Find action may not hold.** Asked for a note by a title that did not exist, Find gave the newest note, and a command wrote into it (iOS 27.3.1, 28 December 2026). So a command that acts on
+- **"Is" in a Find action may not hold.** Notes ignores it: asked for a title, it gave the notes changed last, also when a note had that title, and a command wrote into one (iOS 27.3.1, 28 December 2026).
+  "Contains" there is a search for words, in titles and text, and one "!" in it finds nothing. So a command that acts on
   one thing, or shows it, compares the title once more itself.
 - **So a job without an answer may still run, as long as it is not older than 120 s.** The computer has to say so, and not that nothing happened.
 - **Each job is remembered as soon as its signature is good**, before it runs. Several wake-ups run it once, and one that failed is not tried again.

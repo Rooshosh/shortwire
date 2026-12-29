@@ -755,13 +755,13 @@
    "name": "notes.find",
    "pack": "notes",
    "kind": "read",
-   "does": "Search notes by title.",
+   "does": "Search notes, the last changed first. iOS looks for the words in the titles and the text.",
    "args": [
     {
      "name": "text",
      "type": "string",
      "required": true,
-     "does": "part of the title"
+     "does": "whole words, without punctuation"
     },
     {
      "name": "limit",

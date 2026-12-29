@@ -15,14 +15,16 @@ def make(only):
 
     def with_this_title(act):
         """Does `act` with the newest note of exactly this title, or says that there is none. Every title is compared here: asked for a title
-        that did not exist, Find with "is" once gave the newest note instead, and text went into it."""
-        with p.each(find(CONTAINS, p.arg('title'), 50)) as note:
+        that did not exist, Find with "is" gave the newest notes instead, and text went into one. With "contains" it looks for words, also
+        in the text of notes, and finds nothing when there is a "!" among them."""
+        words = p.do('text.replace', 'Updated Text', WFInput=p.text(p.arg('title')), WFReplaceTextFind=r'[^\p{L}\p{N}]+', WFReplaceTextReplace=' ', WFReplaceTextRegularExpression=True)
+        with p.each(find(CONTAINS, words, 50)) as note:
             with p.if_(note.prop('Name', 'name'), 'is', p.arg('title')):
                 act(note)
         p.fail('No note has this title. notes.find shows the titles.')
     title = arg('title', 'string', 'the whole title; of several the newest')
 
-    @p.command('notes.find', 'read', 'Search notes by title.', arg('text', 'string', 'part of the title'), LIMIT)
+    @p.command('notes.find', 'read', 'Search notes, the last changed first. iOS looks for the words in the titles and the text.', arg('text', 'string', 'whole words, without punctuation'), LIMIT)
     def _():
         p.give_list(find(CONTAINS, p.arg('text'), p.number_or('limit', 10)), lambda n: {
             'title': n.prop('Name', 'name'), 'folder': n.prop('Folder', 'folder'), 'changed': n.prop('Last Modified Date', 'modificationDate').iso()})

@@ -48,6 +48,5 @@ nothing can be lost: a title that does not exist while another note is the newes
 
 ## Also to look at on a phone
 
-- **Starts by Bark's push from a locked phone**, over a whole day, and with Lock Screen and Banners off for Bark. On an unlocked iPad 8 of 8 worked.
-- A phone that is locked: `app.open`, `url.open`, `home-screen` and `directions` should answer that it is.
-- That the page still has the setup when Safari has dropped the tab. Tried in Chromium, after it failed on the iPad.
+- **Starts by Bark's push over a whole day**, on an iPhone in a pocket, and with Lock Screen and Banners off for Bark. On an iPad they worked, unlocked and locked.
+- Which commands need an unlocked phone besides the four that say so. Reminders, notes and the calendar may.
