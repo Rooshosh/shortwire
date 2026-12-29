@@ -8,8 +8,8 @@ Tried on an iPad with iPadOS 27.3.1 on 28 and 29 December 2026. What was seen on
 
 1. **Bark.** Install it from the App Store and open it. Press **Enable**, then **Allow**. Critical alerts: **Don't Allow**, they are not needed. Press **Copy** under the example.
    Back on the page: **Paste from Bark**, then **Paste**. It shows the address it found.
-2. **Add Shortwire Commands**, then **Add Shortcut**. Back to the page: **Add Shortwire**, then **Add Shortcut**. 4 taps, and you see Shortwire.
-3. The small arrow after "Bark", then switch **Enabled** on (iOS 27.0 calls it **Automation**, and there you press **Edit** first). It arrives switched off. Leave **Notify** off. 2 taps.
+2. **Add Shortwire Commands**, then **Add Shortcut**. Back to the page: **Add Shortwire**, then **Add Shortcut**. 4 taps, and you see the list of your Shortcuts.
+3. Press **Shortwire** on its name, not on the play button, and it opens. The small arrow after "Bark", then switch **Enabled** on (iOS 27.0 calls it **Automation**, and there you press **Edit** first). It arrives switched off. Leave **Notify** off. 3 taps.
 
    <img src="../docs/install/1-automation-off.png" width="230" alt="Shortwire in the editor, with Automation switched off"> <img src="../docs/install/2-automation-on.png" width="230" alt="The same with Automation switched on">
 

@@ -58,7 +58,7 @@ The page keeps it in the browser of the phone until you press Connect. If you ne
 
 1. Install [Bark](https://apps.apple.com/app/bark-custom-notifications/id1403753865), press **Enable** and **Allow**, then **Copy**. Press **Paste from Bark** on the page.
 2. Add two Shortcuts: **Shortwire Commands** and **Shortwire**.
-3. **Switch on Shortwire's automation, since it arrives switched off:** the small arrow after "Bark", then **Enabled**.
+3. **Switch on Shortwire's automation, since it arrives switched off:** press it on its name, then the small arrow after "Bark", then **Enabled**.
 4. Press **Connect Shortwire** on the page, then OK, and allow what iOS asks.
 
 That is about twenty taps. New commands later need two or three: add Shortwire Commands again and press **Replace**.
