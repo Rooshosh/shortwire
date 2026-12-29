@@ -58,6 +58,25 @@ test('from setup to an answer, as a person would do it', async () => {
   assert.equal(JSON.parse(await readFile(file, 'utf8')).wake, bark.url);
 });
 
+test('a new key opens no more than the old one, and a mistake changes nothing', async () => {
+  const saved = async () => JSON.parse(await readFile(file, 'utf8'));
+  await cli('setup', '--new', '--relay', 'https://me.example', '--only', 'battery');
+  const before = await saved();
+  await cli('setup', '--new');
+  const after = await saved();
+  assert.notEqual(after.key, before.key);
+  assert.notEqual(after.relayKey, before.relayKey);
+  assert.deepEqual([after.relay, after.only, after.wake], ['https://me.example', 'battery', undefined]);
+  for (const wrong of [['--only', 'batery-typo'], ['--only', ''], ['--bark', 'hello'], ['--relay', 'nonsense']]) {
+    assert.equal((await cli('setup', '--new', ...wrong)).code, 1, wrong.join(' '));
+    assert.deepEqual(await saved(), after);
+  }
+  assert.match((await cli('setup', '--ntfy', 'https://ntfy.example')).err, /add --new/);
+  await cli('setup', '--new', '--ntfy', 'https://ntfy.example', '--only', 'all');
+  const moved = await saved();
+  assert.deepEqual([moved.ntfy, moved.relay, moved.only], ['https://ntfy.example', undefined, undefined]);
+});
+
 test('unknown things are errors that help', async () => {
   assert.match((await cli('run', 'note')).err, /Close: note.read/);
   assert.match((await cli('list', 'nothing-like-this')).err, /No command/);

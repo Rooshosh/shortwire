@@ -80,7 +80,7 @@ changing are apart so that you can always allow the first and be asked about the
 - Bark's server, api.day.app, only learns when your agent uses the phone, and never what for. It can be [your own](https://bark.day.app/#/en-us/deploy) too.
 - **An agent can be fooled.** A web page or an email can contain text that tells it to do something with your phone. So have your client ask you before
   `change_phone`, and allow only the commands you want used, with `setup --only`. `url.open` can open any link, and `location` tells where you are.
-- The setup line is a key to your phone. If somebody has seen it, run `npx shortwire setup --new` and paste the new one.
+- The setup line is a key to your phone. If somebody has seen it, run `npx shortwire setup --new` and paste the new one. Your server and the list of allowed commands stay as they were.
 
 ## Limits
 

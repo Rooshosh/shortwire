@@ -8,7 +8,7 @@ import { serveMcp } from './mcp.js';
 import { Phone } from './phone.js';
 import { forTerminal, qr } from './qr.js';
 import { relay } from './relay.js';
-import { barkAddress, loadSettings, newSettings, phonePage, saveSettings, settingsFile, setupLine } from './settings.js';
+import { barkAddress, loadSettings, newSettings, phonePage, saveSettings, settingsFile, setupLine, type Settings } from './settings.js';
 import { version } from './version.js';
 
 const HELP = `Let an agent use your iPhone.
@@ -22,10 +22,10 @@ const HELP = `Let an agent use your iPhone.
 
 setup   --ntfy URL     your own ntfy server to keep jobs and answers (default https://ntfy.sh)
         --token TOKEN  its access token
-        --relay URL    the address of "shortwire serve", as the phone reaches it
+        --relay URL    the address of "shortwire serve", as the phone reaches it (back to ntfy: --new --ntfy URL)
         --only A,B     the phone runs only these commands, whatever it is sent ("all": every one)
         --bark ADDRESS what the Bark app on the phone copies; only needed if the phone could not send it
-        --new          replace the key you have; the phone then needs the new line
+        --new          replace the key you have, and keep the rest; the phone then needs the new line
 run     --timeout N    seconds to wait (default 40)
         --json         print the answer as JSON
 serve   --port N       (default 8787)   --host ADDRESS (default 127.0.0.1)
@@ -34,7 +34,7 @@ serve   --port N       (default 8787)   --host ADDRESS (default 127.0.0.1)
 const { values: flags, positionals } = parseArgs({
   allowPositionals: true,
   options: {
-    ntfy: { type: 'string', default: 'https://ntfy.sh' },
+    ntfy: { type: 'string' },
     token: { type: 'string' },
     relay: { type: 'string' },
     only: { type: 'string' },
@@ -55,26 +55,31 @@ async function phone(catalog: Catalog): Promise<Phone> {
   return new Phone(new Channel(settings), catalog, settings.key, undefined, `${settingsFile()}.answered`);
 }
 
+/** New keys. The servers and the allowed commands stay as they were, unless others are named: a new key must not open more than the old one. */
+function renewed(before?: Settings): Settings {
+  const elsewhere = flags.ntfy !== undefined || flags.relay !== undefined;
+  const { ntfy = 'https://ntfy.sh', ntfyToken, relay } = elsewhere ? { ntfy: flags.ntfy } : (before ?? {});
+  return { ...newSettings(ntfy, flags.token ?? ntfyToken, flags.relay ?? relay), ...(before?.only && { only: before.only }) };
+}
+
 async function setup(): Promise<void> {
-  const before = existsSync(settingsFile()) ? await loadSettings().catch(() => undefined) : undefined;
-  if (!existsSync(settingsFile()) || flags.new) {
-    await saveSettings(newSettings(flags.ntfy, flags.token, flags.relay));
-  } else if (flags.relay || flags.token) {
+  const there = existsSync(settingsFile());
+  const before = there ? await loadSettings().catch(() => undefined) : undefined;
+  if (there && !flags.new && (flags.ntfy || flags.relay || flags.token)) {
     throw new Error('shortwire is set up already. To change servers, add --new. The phone then needs the new line.');
   }
-  const settings = await loadSettings();
+  const settings = there && !flags.new ? await loadSettings() : renewed(before);
   if (flags.only !== undefined) {
     const catalog = await Catalog.load();
     const names = flags.only.split(/[\s,]+/).filter(Boolean);
+    if (!names.length) throw new Error('--only needs the names of commands, or "all".');
     settings.only = names.join(' ') === 'all' ? undefined : names.map(name => catalog.find(name).name).join(' ');
-    await saveSettings(settings);
   }
   if (flags.bark !== undefined) {
-    const wake = barkAddress(flags.bark);
-    if (!wake) throw new Error('That is not an address from Bark. It looks like https://api.day.app/ and then letters and numbers. In Bark, press Copy.');
-    settings.wake = wake;
-    await saveSettings(settings);
+    settings.wake = barkAddress(flags.bark);
+    if (!settings.wake) throw new Error('That is not an address from Bark. It looks like https://api.day.app/ and then letters and numbers. In Bark, press Copy.');
   }
+  await saveSettings(settings); // only now, when nothing that was asked for is wrong
   const page = phonePage(settings);
   const seen = process.stdout.isTTY;
   if (seen) {
