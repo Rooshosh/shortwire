@@ -5,7 +5,7 @@ import { check, type Catalog } from './catalog.js';
 import type { Channel } from './channel.js';
 import { makeJob, readAnswer, type Answer } from './job.js';
 
-/** After an answer the phone looks for more for about forty seconds (LOOKS in packs/shortwire.py), and needs no new notification. */
+/** After an answer the phone looks for more for about 45 seconds (LOOKS in packs/shortwire.py), and needs no new notification. */
 const STILL_LISTENING = 30_000;
 
 export interface Options {

@@ -85,7 +85,7 @@ changing are apart so that you can always allow the first and be asked about the
 ## Limits
 
 - ntfy.sh allows 250 messages a day from one address, which is about 125 commands. Your own ntfy server or `shortwire serve` has more room.
-- A command after a pause takes some seconds, because a notification has to start the Shortcut. Then the phone listens for about forty seconds, and the next ones are quick.
+- A command after a pause takes some seconds, because a notification has to start the Shortcut. Then the phone listens for about 45 seconds, and the next ones are quick.
 - Opening an app, a link or Maps needs an unlocked phone.
 - Every wake-up leaves one line in Notification Center, replaced each time.
 - An action that fails in a Shortcut ends it without an answer. shortwire then says that the command may have run, and does not guess.

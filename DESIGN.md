@@ -11,7 +11,7 @@ Screen-driving tools (phonedriver, agent-iphone) tap what a person would tap. Th
 1. The computer writes a job to the relay and sends a wake-up with Bark (https://github.com/Finb/Bark, open source, free iPhone app).
 2. Bark's notification starts the Shortcut **Shortwire** (iOS 27 automation "when I get a notification", app Bark, title "shortwire").
 3. Shortwire fetches the job, checks its signature, runs the Shortcut **Shortwire Commands** by name with the arguments, and posts the answer.
-4. It looks for a follow-up for about 40 s, so several commands need one wake-up.
+4. It looks for a follow-up for about 45 s, so several commands need one wake-up.
 
 ## The channel: two ways, same words
 
@@ -28,7 +28,7 @@ ntfy.sh gives each address 60 requests and then one every five seconds, 250 mess
 open connection, a command costs two or three messages, and a job that is too long is refused before it is sent.
 
 A job on ntfy.sh can be fetched only about 1.3 s after it was sent (5 of 5 tries), although an open connection gets it at once. A phone that wakes faster than that finds nothing on
-its first look. So Shortwire looks at about 1, 2, 4, 7, 11, 16, 22, 29 and 37 s, and starts over after each job. The computer remembers when the phone last answered
+its first look. So Shortwire waits 1, 2, 3 and up to 8 s between nine looks, about 45 s in all (seen on an iPad), and starts over after each job. The computer remembers when the phone last answered
 (a file next to the settings), and within 30 s of that sends no wake-up unless nothing comes for 10 s.
 
 ## Waking the phone
