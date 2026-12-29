@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-xnm+LI/DgrLaUPTXpJv66cRFUblVCiHr5HZoYCIFW60='; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-8KelxlP2yzI6oAGKLkBJbD4/OzSQPGRHkAb6G3ICsYI='; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
@@ -62,26 +62,26 @@ a { color: var(--act) }
 </div>
 
 <ol class="with" hidden>
-  <li>
+  <li class="until">
     <h2>Get Bark</h2>
     <p>This free, open-source app gets the notification that starts Shortwire. Open it, press <b>Enable</b> and then <b>Allow</b>. Critical alerts are not needed: press <b>Don't Allow</b>.</p>
     <a class="button" href="https://apps.apple.com/app/bark-custom-notifications/id1403753865">Bark in the App Store</a>
   </li>
-  <li>
+  <li class="until">
     <h2>Bring its address here</h2>
     <p>In Bark, press <b>Copy</b> under the example. Then come back here and press this.</p>
     <button class="button" id="paste">Paste from Bark</button>
     <input id="bark" placeholder="or paste it here" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="What Bark copied">
     <p class="soft after" id="found" role="status"></p>
   </li>
-  <li>
+  <li class="until">
     <h2>Add two Shortcuts</h2>
     <p>The first holds everything an agent can do here. The second takes its commands.</p>
     <a class="button" data-add="Shortwire Commands">Add Shortwire Commands</a>
     <a class="button" data-add="Shortwire">Add Shortwire</a>
     <p class="after">Shortwire opens when it is added. Press the small arrow after "Bark" and turn <b>Enabled</b> on.</p>
   </li>
-  <li>
+  <li class="until">
     <h2>Connect it to your computer</h2>
     <p>Press this, then <b>OK</b>. When iOS asks whether Shortwire may connect or run another shortcut, press <b>Allow</b>.</p>
     <a class="button" id="connect">Connect Shortwire</a>
@@ -167,23 +167,28 @@ const list = JSON.parse(find('list').textContent);
 const open = one => one.link || FILES + encodeURIComponent(one.file);
 let mine;
 
-/** Remembers a part of the setup for an hour. A tab's own storage is not enough: on an iPad it was gone after some minutes in other apps. */
+/** Remembers a part of the setup, until Connect is pressed or an hour has passed. A tab's own storage is not enough: on an iPad it was gone after some minutes in other apps. */
 function keep(name, value) {
   try { localStorage.setItem('shortwire-' + name, JSON.stringify({ value, until: Date.now() + 3600e3 })); } catch { /* storage is off: a reload starts over */ }
+}
+function forget(...names) {
+  try { for (const name of names) localStorage.removeItem('shortwire-' + name); } catch { /* storage is off */ }
 }
 function kept(name) {
   try {
     const { value, until } = JSON.parse(localStorage.getItem('shortwire-' + name));
     if (Date.now() < until) return value;
-    localStorage.removeItem('shortwire-' + name);
+    forget(name);
   } catch { /* nothing there */ }
   return '';
 }
 
 function show(own) {
   mine = own;
-  for (const one of document.querySelectorAll('.with')) one.hidden = !own;
-  for (const one of document.querySelectorAll('.without')) one.hidden = Boolean(own);
+  const done = !own && Boolean(kept('connected'));
+  for (const one of document.querySelectorAll('.with')) one.hidden = !own && !done;
+  for (const one of document.querySelectorAll('.until')) one.hidden = done;
+  for (const one of document.querySelectorAll('.without')) one.hidden = Boolean(own) || done;
   const address = kept('bark');       // read also without a setup, so that an old one is thrown away
   if (own) bark(address);
 }
@@ -205,7 +210,7 @@ function start() {
     // Out of the address bar, so that it is not in the history or in a shared link. A reload finds it in the browser's storage, for an hour.
     history.replaceState(null, '', location.pathname + location.search);
     find('bad').hidden = Boolean(own);
-    if (own) keep('setup', hash);
+    if (own) { keep('setup', hash); forget('connected'); }
   } else {
     own = readOwn(kept('setup'));
   }
@@ -226,6 +231,8 @@ document.addEventListener('click', async event => {
   }
   setTimeout(() => { button.textContent = label; }, 1600);
 });
+// Shortwire has the key now, so nothing of it stays here. As long as the page is open the button still works.
+find('connect').addEventListener('click', () => { forget('setup', 'bark'); keep('connected', 'yes'); });
 find('paste').addEventListener('click', async () => {
   try {
     const text = await navigator.clipboard.readText();

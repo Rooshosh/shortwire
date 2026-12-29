@@ -5,7 +5,7 @@ import { Catalog, usage } from './catalog.js';
 import { Channel } from './channel.js';
 import { doctor } from './doctor.js';
 import { serveMcp } from './mcp.js';
-import { Phone } from './phone.js';
+import { justHeard, Phone } from './phone.js';
 import { forTerminal, qr } from './qr.js';
 import { relay } from './relay.js';
 import { barkAddress, loadSettings, newSettings, phonePage, saveSettings, settingsFile, setupLine, type Settings } from './settings.js';
@@ -50,9 +50,11 @@ const { values: flags, positionals } = parseArgs({
 });
 const [task, ...rest] = positionals;
 
+const note = () => `${settingsFile()}.answered`;
+
 async function phone(catalog: Catalog): Promise<Phone> {
   const settings = await loadSettings();
-  return new Phone(new Channel(settings), catalog, settings.key, undefined, `${settingsFile()}.answered`);
+  return new Phone(new Channel(settings), catalog, settings.key, undefined, note());
 }
 
 /** New keys. The servers and the allowed commands stay as they were, unless others are named: a new key must not open more than the old one. */
@@ -77,13 +79,15 @@ async function setup(): Promise<void> {
   }
   if (flags.bark !== undefined) {
     settings.wake = barkAddress(flags.bark);
+    settings.wakeAt = Math.floor(Date.now() / 1000);
     if (!settings.wake) throw new Error('That is not an address from Bark. It looks like https://api.day.app/ and then letters and numbers. In Bark, press Copy.');
   }
   await saveSettings(settings); // only now, when nothing that was asked for is wrong
   const page = phonePage(settings);
   const seen = process.stdout.isTTY;
-  if (seen) {
-    console.log(`\nPoint the camera of your iPhone or iPad (iOS 27 or later) at this. It opens a page with the steps:\n\n${forTerminal(qr(page))}\n`);
+  const code = seen && picture(page);
+  if (code) {
+    console.log(`\nPoint the camera of your iPhone or iPad (iOS 27 or later) at this. It opens a page with the steps:\n\n${code}\n`);
     console.log(`It holds a key to your phone, so keep it to yourself. No camera? Open this there:\n\n${page}\n`);
   } else {
     console.log(`\nOpen this on the iPhone or iPad (iOS 27 or later). It holds a key to your phone, so keep it to yourself:\n\n${page}\n`);
@@ -102,7 +106,17 @@ async function setup(): Promise<void> {
   console.log('Waiting for the phone. You can stop this with Ctrl-C and run "shortwire doctor" later.');
   if (!(await new Channel(settings).connect(1800))) throw new Error('Nothing came from the phone in half an hour. Run "shortwire doctor" when the steps are done.');
   console.log('The phone is connected. Now a first command:\n');
-  if (!(await doctor(settings, await Catalog.load()))) process.exitCode = 1;
+  justHeard(note());
+  if (!(await doctor(settings, await Catalog.load(), undefined, undefined, note()))) process.exitCode = 1;
+}
+
+/** A very long list of allowed commands does not fit in a code. The link does the same. */
+function picture(page: string): string | undefined {
+  try {
+    return forTerminal(qr(page));
+  } catch {
+    return undefined;
+  }
 }
 
 async function list(): Promise<void> {
@@ -129,7 +143,7 @@ async function serve(): Promise<void> {
   const settings = await loadSettings();
   if (!settings.relayKey) throw new Error('Choose this at setup: shortwire setup --new --relay https://the-address-your-phone-reaches');
   const port = number('port', 1, 65535);
-  const server = relay(settings.relayKey);
+  const server = relay(async () => (await loadSettings().catch(() => undefined))?.relayKey ?? '');
   await new Promise<void>((resolve, reject) => server.once('error', reject).listen(port, flags.host, resolve));
   console.log(`Waiting on http://${flags.host}:${port}. The phone reaches it at ${settings.relay}.`);
 }
@@ -146,11 +160,12 @@ const tasks: Record<string, () => Promise<unknown>> = {
   run,
   serve,
   doctor: async () => {
-    if (!(await doctor(await loadSettings(), await Catalog.load()))) process.exitCode = 1;
+    if (!(await doctor(await loadSettings(), await Catalog.load(), undefined, undefined, note()))) process.exitCode = 1;
   },
   mcp: async () => {
     const catalog = await Catalog.load();
-    await serveMcp(await phone(catalog), catalog);
+    // The settings are read for every command, so that a new key counts without starting the client again.
+    await serveMcp({ run: async (...command) => (await phone(catalog)).run(...command) }, catalog);
   },
 };
 

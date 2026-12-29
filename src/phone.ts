@@ -8,6 +8,23 @@ import { makeJob, readAnswer, type Answer } from './job.js';
 /** After an answer the phone looks for more for about 45 seconds (LOOKS in packs/shortwire.py), and needs no new notification. */
 const STILL_LISTENING = 30_000;
 
+/** When the phone last answered, in ms. It is the time of a file, because every `shortwire run` is a process of its own. */
+export function lastHeard(note?: string): number {
+  try {
+    return note ? statSync(note).mtimeMs : 0;
+  } catch {
+    return 0; // it has never answered
+  }
+}
+
+export function justHeard(note?: string): void {
+  try {
+    if (note) writeFileSync(note, '', { mode: 0o600 });
+  } catch {
+    // costs a notification next time, nothing more
+  }
+}
+
 export interface Options {
   /** Seconds to wait for the answer. */
   timeout?: number;
@@ -27,7 +44,7 @@ export class NoAnswer extends Error {
 }
 
 export class Phone {
-  private lastAnswer = 0;
+  private lastAnswer: number;
   private readonly forged = new Set<string>();
 
   constructor(
@@ -36,23 +53,10 @@ export class Phone {
     private readonly key: string,
     /** When to notify the phone, in ms. One can be lost, or come while iOS holds the automation back. */
     private readonly wakes = { asleep: [0, 13_000, 26_000], awake: [10_000, 20_000] }, // asleep, a phone answers after about ten seconds; awake, it looks at least every nine
-    /** A file whose time says when the phone last answered, because every `shortwire run` is a process of its own. */
+    /** See lastHeard. */
     private readonly note?: string,
   ) {
-    try {
-      if (note) this.lastAnswer = statSync(note).mtimeMs;
-    } catch {
-      // it has never answered
-    }
-  }
-
-  private answered(): void {
-    this.lastAnswer = Date.now();
-    try {
-      if (this.note) writeFileSync(this.note, '', { mode: 0o600 });
-    } catch {
-      // costs a notification next time, nothing more
-    }
+    this.lastAnswer = lastHeard(note);
   }
 
   async run(name: string, given: Record<string, unknown>, { timeout = 40, signal }: Options = {}): Promise<unknown> {
@@ -62,17 +66,23 @@ export class Phone {
     const done = new AbortController();
     const late = AbortSignal.timeout(timeout * 1000);
     const stop = AbortSignal.any([done.signal, late, ...(signal ? [signal] : [])]);
+    let underway = false; // sent, and nothing heard yet
     try {
+      await this.channel.ready(stop);
       const answer = this.wait(job.id, job.t, stop);
       answer.catch(() => {}); // if sending fails first, that is the error to show
       await this.channel.send(job, stop);
+      underway = true;
       const { ok, answer: result, error } = await Promise.race([answer, this.wake(stop)]);
-      this.answered();
+      underway = false;
+      this.lastAnswer = Date.now();
+      justHeard(this.note);
       if (!ok) throw new Error(error || 'The phone could not do it, and did not say why.');
       return result;
     } catch (error) {
       signal?.throwIfAborted();
-      throw late.aborted && !this.isOurs(error) ? new NoAnswer(timeout, this.forged.has(job.id)) : error;
+      if (!this.isOurs(error)) throw late.aborted ? new NoAnswer(timeout, this.forged.has(job.id)) : error;
+      throw underway ? new Error(`${(error as Error).message}\nThe command was sent before that, and may still run within two minutes. Look before you repeat a change.`) : error;
     } finally {
       done.abort();
       this.forged.delete(job.id);

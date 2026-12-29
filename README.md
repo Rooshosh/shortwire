@@ -52,6 +52,7 @@ npx shortwire doctor    # finds the step that does not work
 ### On the phone
 
 The code opens [a page with the steps](https://rooshosh.github.io/shortwire/), with your own setup filled in. Your key stays in the part of the link after the #, which a browser sends to nobody.
+The page keeps it in the browser of the phone until you press Connect. If you never do, it is thrown away the next time the page opens after an hour.
 
 1. Install [Bark](https://apps.apple.com/app/bark-custom-notifications/id1403753865), press **Enable** and **Allow**, then **Copy**. Press **Paste from Bark** on the page.
 2. Add two Shortcuts: **Shortwire Commands** and **Shortwire**.

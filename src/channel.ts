@@ -1,7 +1,7 @@
 /** Carries messages between the computer and the phone. ntfy and `shortwire serve` speak the same few words of HTTP. */
 import { setTimeout as sleep } from 'node:timers/promises';
 import { readAnswer, type Job } from './job.js';
-import { barkAddress, saveSettings, type Settings } from './settings.js';
+import { barkAddress, saveWake, type Settings } from './settings.js';
 
 const NTFY_LIMIT = 4096; // bytes; ntfy turns longer messages into files, which the phone does not look for
 const ANSWER_LIMIT = 1_000_000;
@@ -34,7 +34,22 @@ export class Channel {
    * Passive: iOS shows no banner and still starts the Shortcut. With the same id each one replaces the last.
    */
   async wake(signal: AbortSignal): Promise<void> {
+    await this.ready(signal);
+    try {
+      await this.push(signal);
+    } catch (error) {
+      // Bark has a new address after it was installed again. If the phone was connected again since, it has said which.
+      if (signal.aborted || !(await this.refresh(signal))) throw error;
+      await this.push(signal);
+    }
+  }
+
+  /** Before anything is sent: is it known how to wake the phone? */
+  async ready(signal?: AbortSignal): Promise<void> {
     if (!this.settings.wake && !(await this.connect(5, signal))) throw new Error(NOT_CONNECTED);
+  }
+
+  private async push(signal: AbortSignal): Promise<void> {
     const wake = this.settings.wake!;
     const push = { title: 'shortwire', body: 'Your agent is using this device.', level: 'passive', id: 'shortwire', group: 'shortwire', isArchive: '0' };
     let response: Response;
@@ -55,23 +70,40 @@ export class Channel {
    * is connected, signed like an answer, with "connected" for an id. True when it is known and saved.
    */
   async connect(seconds: number, signal?: AbortSignal): Promise<boolean> {
+    let found: string | undefined;
     const enough = new AbortController();
     const stop = AbortSignal.any([enough.signal, AbortSignal.timeout(seconds * 1000), ...(signal ? [signal] : [])]);
     try {
       for await (const text of this.answers(Math.floor(Date.now() / 1000) - KEPT, stop)) {
-        const answer = readAnswer(this.settings.key, 'connected', text);
-        const wake = answer && answer !== 'forged' && barkAddress(String((answer.answer as { wake?: unknown })?.wake ?? ''));
+        const wake = this.address(text);
         if (!wake) continue;
         // What is kept comes all at once and the newest last, so the first one may be of a phone from before.
-        if (!this.settings.wake) setTimeout(() => enough.abort(), 300);
-        this.settings.wake = wake;
+        if (!found) setTimeout(() => enough.abort(), 300);
+        found = wake;
       }
     } catch (error) {
       signal?.throwIfAborted();
       if (!stop.aborted) throw error;
     }
-    if (this.settings.wake) await saveSettings(this.settings);
-    return Boolean(this.settings.wake);
+    if (found) await saveWake(this.settings, found);
+    return Boolean(found);
+  }
+
+  /** Looks once whether the phone was connected again since, for example with a new Bark. True when it has another address now. */
+  async refresh(signal: AbortSignal = AbortSignal.timeout(10_000)): Promise<boolean> {
+    const since = Math.max(Math.floor(Date.now() / 1000) - KEPT, this.settings.wakeAt ?? 0);
+    const response = await fetch(`${this.at}answers/json?poll=1&since=${since}`, { headers: this.headers, signal });
+    if (!response.ok || !response.body) throw await refusal(response);
+    let found: string | undefined;
+    for await (const event of lines(response.body)) if (event.event === 'message') found = this.address(event.message ?? '') ?? found;
+    if (!found || found === this.settings.wake) return false;
+    await saveWake(this.settings, found);
+    return true;
+  }
+
+  private address(text: string): string | undefined {
+    const answer = readAnswer(this.settings.key, 'connected', text);
+    return answer && answer !== 'forged' ? barkAddress(String((answer.answer as { wake?: unknown })?.wake ?? '')) : undefined;
   }
 
   /** Every answer since a moment, and then each new one as it comes, over one open connection. */

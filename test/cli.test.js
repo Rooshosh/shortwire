@@ -1,9 +1,11 @@
 import { createHash } from 'node:crypto';
 import assert from 'node:assert/strict';
-import { execFile } from 'node:child_process';
+import { execFile, spawn } from 'node:child_process';
 import { mkdtemp, readFile, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { createInterface } from 'node:readline';
 import { after, test } from 'node:test';
 import { Catalog, check, usage } from '../dist/catalog.js';
 import { makeJob, sign } from '../dist/job.js';
@@ -13,11 +15,11 @@ import { fakeBark, fakeNtfy, fakePhone } from './fakes.js';
 
 const folder = await mkdtemp(join(tmpdir(), 'shortwire-'));
 const file = join(folder, 'deep', 'config.json');
-const env = { ...process.env, SHORTWIRE_CONFIG: file, SHORTWIRE_CATALOG: new URL('catalog.json', import.meta.url).pathname };
+const env = { ...process.env, SHORTWIRE_CONFIG: file, SHORTWIRE_CATALOG: fileURLToPath(new URL('catalog.json', import.meta.url)) };
 after(() => rm(folder, { recursive: true }));
 
 const cli = (...args) => new Promise(resolve => {
-  execFile(process.execPath, [new URL('../dist/cli.js', import.meta.url).pathname, ...args], { env }, (error, out, err) => resolve({ code: error?.code ?? 0, out, err }));
+  execFile(process.execPath, [fileURLToPath(new URL('../dist/cli.js', import.meta.url)), ...args], { env }, (error, out, err) => resolve({ code: error?.code ?? 0, out, err }));
 });
 
 test('from setup to an answer, as a person would do it', async () => {
@@ -75,6 +77,25 @@ test('a new key opens no more than the old one, and a mistake changes nothing', 
   await cli('setup', '--new', '--ntfy', 'https://ntfy.example', '--only', 'all');
   const moved = await saved();
   assert.deepEqual([moved.ntfy, moved.relay, moved.only], ['https://ntfy.example', undefined, undefined]);
+});
+
+test('an MCP server that is running uses the new key after setup --new', async () => {
+  const ntfy = await fakeNtfy();
+  await cli('setup', '--new', '--ntfy', ntfy.url, '--bark', 'https://127.0.0.1:1/exampleKeyFromBark0000');
+  const server = spawn(process.execPath, [fileURLToPath(new URL('../dist/cli.js', import.meta.url)), 'mcp'], { env });
+  const replies = createInterface({ input: server.stdout })[Symbol.asyncIterator]();
+  const run = async id => {
+    server.stdin.write(JSON.stringify({ jsonrpc: '2.0', id, method: 'tools/call', params: { name: 'read_phone', arguments: { command: 'battery' } } }) + '\n');
+    await replies.next();
+    return ntfy.published.at(-1).topic;
+  };
+  const before = await run(1);
+  await cli('setup', '--new', '--bark', 'https://127.0.0.1:1/exampleKeyFromBark0000');
+  const after = await run(2);
+  server.kill();
+  ntfy.close();
+  assert.notEqual(before, after);
+  assert.equal(after, `${JSON.parse(await readFile(file, 'utf8')).topic}-jobs`);
 });
 
 test('unknown things are errors that help', async () => {

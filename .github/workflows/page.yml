@@ -1,6 +1,7 @@
 # https://rooshosh.github.io/shortwire/ is the folder site/, where the QR code of "shortwire setup" leads.
 name: page
 on:
+  public:
   push:
     branches: [main]
     paths: ['site/**', '.github/workflows/page.yml']

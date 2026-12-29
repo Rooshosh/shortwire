@@ -16,6 +16,8 @@ export interface Settings {
   relayKey?: string;
   /** The address of the Bark app on the phone, which wakes it. The phone sends it when it is connected. */
   wake?: string;
+  /** When that became known, in seconds. Only what the phone says later can replace it. */
+  wakeAt?: number;
   /** The commands the phone may run, with spaces between. Without it: all. The phone keeps to it, whatever this computer sends. */
   only?: string;
 }
@@ -59,6 +61,15 @@ export async function loadSettings(): Promise<Settings> {
     throw new Error(`${settingsFile()} is incomplete. Run: shortwire setup --new`);
   }
   return settings;
+}
+
+/** Adds what the phone said to the settings, unless they were replaced while we waited: an old setup must not come back over a new one. */
+export async function saveWake(settings: Settings, wake: string): Promise<void> {
+  const now = await loadSettings().catch(() => settings);
+  if (now.key !== settings.key || now.topic !== settings.topic) throw new Error('shortwire was set up again meanwhile, so this one no longer counts.');
+  settings.wake = wake;
+  settings.wakeAt = Math.floor(Date.now() / 1000);
+  await saveSettings({ ...now, wake, wakeAt: settings.wakeAt });
 }
 
 /** The phone's own address, out of whatever Bark's copy button gave: the address alone or an example with it. site/index.html does the same. */

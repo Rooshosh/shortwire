@@ -38,13 +38,14 @@ const TOOLS = [
     name: 'read_phone',
     description: 'Run a command that only reads from the iPhone.',
     inputSchema: run,
-    annotations: { title: 'Read from the iPhone', readOnlyHint: true, openWorldHint: false },
+    annotations: { title: 'Read from the iPhone', readOnlyHint: true, openWorldHint: true },
   },
   {
     name: 'change_phone',
     description: 'Run a command that changes something on the iPhone.',
     inputSchema: run,
-    annotations: { title: 'Change something on the iPhone', readOnlyHint: false, destructiveHint: false, openWorldHint: false },
+    // Nothing deletes, but some replace: the clipboard, a setting, the stopwatch. And url.open can open any address.
+    annotations: { title: 'Change something on the iPhone', readOnlyHint: false, destructiveHint: true, openWorldHint: true },
   },
 ];
 
@@ -62,7 +63,7 @@ class RpcError extends Error {
 
 const line = (c: Command) => `${c.kind === 'change' ? '! ' : ''}${usage(c)} - ${c.does}`;
 
-export async function serveMcp(phone: Phone, catalog: Catalog, input: Readable = process.stdin, output: Writable = process.stdout): Promise<void> {
+export async function serveMcp(phone: Pick<Phone, 'run'>, catalog: Catalog, input: Readable = process.stdin, output: Writable = process.stdout): Promise<void> {
   const running = new Map<string | number, AbortController>();
   const send = (message: object) => output.write(JSON.stringify({ jsonrpc: '2.0', ...message }) + '\n');
 

@@ -92,7 +92,8 @@ command; it missed the start of the other. Another app was in front, a Focus was
 - "Automation failed" on the phone: a command failed there. After several in a row iOS waits, up to about two minutes, before it starts Shortwire again.
 - Commands a while apart take longer than those in a row, about nine seconds instead of seven. iOS starts the next run some seconds after the last one ended.
 - One command waits and all others with it: it may be waiting for a question iOS does not show. Press **Answer now** on the page, or the play button on Shortwire Commands.
-- Bark's notification arrives, the automation is on, and still nothing starts: delete Bark and install it again, then connect again. In a simulator iOS once kept one installation of an app
+- Bark's notification arrives, the automation is on, and still nothing starts: delete Bark and Shortwire, and do the steps again with the code that `npx shortwire setup` shows. Bark has a new address then, and
+  the computer learns it when you press Connect. In a simulator iOS once kept one installation of an app
   out of what automations see, for good; a new installation was fine.
 - After a restart the first command came through about 90 seconds later in the simulator. A phone has to be unlocked once first.
 - "Shortwire is not set up": press **Connect Shortwire** on the page.

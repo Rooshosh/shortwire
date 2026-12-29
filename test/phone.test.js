@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, utimesSync } from 'node:fs';
+import { mkdtempSync, rmSync, utimesSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, test } from 'node:test';
@@ -9,7 +9,7 @@ import { doctor } from '../dist/doctor.js';
 import { signReply } from '../dist/job.js';
 import { NoAnswer, Phone } from '../dist/phone.js';
 import { relay } from '../dist/relay.js';
-import { loadSettings, newSettings, setupLine } from '../dist/settings.js';
+import { loadSettings, newSettings, saveSettings, setupLine } from '../dist/settings.js';
 import { fakeBark, fakeNtfy, fakePhone, listen } from './fakes.js';
 
 const catalog = await Catalog.load(new URL('catalog.json', import.meta.url));
@@ -23,14 +23,14 @@ const answers = {
 let ntfy, bark, own, closing;
 process.env.SHORTWIRE_CONFIG = join(mkdtempSync(join(tmpdir(), 'shortwire-')), 'config.json');
 
-beforeEach(async () => { ntfy = await fakeNtfy(); bark = await fakeBark(); closing = []; });
+beforeEach(async () => { rmSync(process.env.SHORTWIRE_CONFIG, { force: true }); ntfy = await fakeNtfy(); bark = await fakeBark(); closing = []; });
 afterEach(() => { ntfy.close(); bark.close(); for (const close of closing) close(); });
 
 async function start(kind, { wakesLost = 0, behaviour = answers } = {}) {
   let settings = newSettings(ntfy.url);
   if (kind === 'own relay') {
     settings = newSettings(ntfy.url, undefined, 'http://127.0.0.1:1');
-    own = relay(settings.relayKey);
+    own = relay(() => settings.relayKey);
     settings.relay = await listen(own);
     closing.push(() => { own.closeAllConnections(); own.close(); });
   }
@@ -194,6 +194,63 @@ test('the doctor does not need ntfy when there is an own relay', async () => {
   const { settings } = await start('own relay');
   settings.ntfy = 'http://127.0.0.1:1';
   assert.equal(await doctor(settings, catalog, () => {}), true);
+});
+
+test('a setup that was waiting does not come back over a newer one', async () => {
+  const old = newSettings(ntfy.url), newer = { ...newSettings(ntfy.url), only: 'battery' };
+  await saveSettings(old);
+  const waiting = new Channel(old).connect(2);
+  await saveSettings(newer);
+  await fakePhone(setupLine({ ...old, wake: bark.url }), {}).connect();
+  await assert.rejects(waiting, /set up again meanwhile/);
+  assert.deepEqual(await loadSettings(), newer);
+});
+
+test('an error after the job was sent says that it may still run', async () => {
+  const { phone } = await start('ntfy');
+  bark.knows = false;
+  await assert.rejects(phone.run('volume', { level: 1 }), /Bark does not know this phone[\s\S]*may still run/);
+  const { phone: other, settings } = await start('ntfy');
+  delete settings.wake;
+  await assert.rejects(other.run('volume', { level: 1 }, { timeout: 8 }), error => /not connected/.test(error.message) && !/may still run/.test(error.message));
+  assert.equal(ntfy.published.filter(m => m.topic === `${settings.topic}-jobs`).length, 0);
+});
+
+test('a phone with a new Bark is found again', async () => {
+  const { phone, settings } = await start('ntfy');
+  await saveSettings(settings);
+  settings.wake = bark.url.replace('example', 'removed');
+  await fakePhone(setupLine({ ...settings, wake: bark.url }), {}).connect();
+  assert.deepEqual(await phone.run('battery', {}), { level: 81, charging: false });
+  assert.equal((await loadSettings()).wake, bark.url);
+});
+
+test('the doctor tries only what the phone allows, and says what it could not show', async () => {
+  const { settings, device } = await start('ntfy');
+  const said = [], say = line => said.push(line);
+  assert.equal(await doctor({ ...settings, only: 'volume' }, catalog, say), true);
+  assert.match(said.at(-1), /not tested/);
+  assert.equal(device.ran.length, 0);
+  const note = join(mkdtempSync(join(tmpdir(), 'shortwire-')), 'answered');
+  assert.equal(await doctor(settings, catalog, say, 5, note), true);
+  assert.match(said.at(-1), /^ok/);
+  const looking = setInterval(device.wake, 50);
+  assert.equal(await doctor(settings, catalog, say, 5, note), true);
+  clearInterval(looking);
+  assert.match(said.at(-1), /still listening/);
+});
+
+test('a relay takes a new key at once, and never an empty one', async () => {
+  let key = 'one';
+  const server = relay(() => key);
+  const url = `${await listen(server)}/jobs/json?poll=1`;
+  closing.push(() => server.close());
+  const status = async given => (await fetch(url, { headers: { 'X-Shortwire-Key': given } })).status;
+  assert.equal(await status('one'), 200);
+  key = 'two';
+  assert.deepEqual([await status('one'), await status('two')], [401, 200]);
+  key = '';
+  assert.equal(await status(''), 401);
 });
 
 test('nobody gets anything from the relay without its key', async () => {

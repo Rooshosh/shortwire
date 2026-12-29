@@ -1,10 +1,10 @@
 /** Goes through the chain from here to the phone, one link at a time, and stops at the first that fails. */
 import type { Catalog } from './catalog.js';
 import { Channel } from './channel.js';
-import { NoAnswer, Phone } from './phone.js';
+import { lastHeard, NoAnswer, Phone } from './phone.js';
 import type { Settings } from './settings.js';
 
-export async function doctor(settings: Settings, catalog: Catalog, say: (line: string) => void = console.log, timeout = 40): Promise<boolean> {
+export async function doctor(settings: Settings, catalog: Catalog, say: (line: string) => void = console.log, timeout = 40, note?: string): Promise<boolean> {
   const step = async (name: string, work: () => Promise<string | void>): Promise<boolean> => {
     try {
       const more = await work();
@@ -22,14 +22,21 @@ export async function doctor(settings: Settings, catalog: Catalog, say: (line: s
     : await step(`${ntfy} can be reached`, () => reach(`${ntfy}/v1/health`));
   if (!server) return false;
 
-  const connected = settings.wake || (await step('the phone has been connected', async () => {
-    if (!(await new Channel(settings).connect(5))) throw new Error('not yet. Run "shortwire setup" and follow the page it opens on the phone.');
-  }));
+  const channel = new Channel(settings);
+  const connected = await step('the phone has been connected', async () => {
+    if (settings.wake) await channel.refresh().catch(() => {}); // it may have been connected again since
+    else if (!(await channel.connect(5))) throw new Error('not yet. Run "shortwire setup" and follow the page it opens on the phone.');
+  });
   if (!connected) return false;
 
-  const harmless = catalog.commands.find(c => c.kind === 'read' && !c.args.some(a => a.required));
-  if (!harmless) throw new Error('The catalog has no command to test with.');
-  const phone = new Phone(new Channel(settings), catalog, settings.key);
+  const allowed = settings.only?.split(' ');
+  const harmless = catalog.commands.find(c => c.kind === 'read' && !c.args.some(a => a.required) && (allowed?.includes(c.name) ?? true));
+  if (!harmless) {
+    say('note    Nothing that this phone allows can be tried without changing something, so whether it answers was not tested.');
+    return true;
+  }
+  const listening = Date.now() - lastHeard(note) < MAY_LISTEN;
+  const phone = new Phone(channel, catalog, settings.key, undefined, note);
   const answered = await step(`the phone answers "${harmless.name}"`, async () => {
     try {
       return JSON.stringify(await phone.run(harmless.name, {}, { timeout }));
@@ -38,8 +45,12 @@ export async function doctor(settings: Settings, catalog: Catalog, say: (line: s
     }
   });
   if (!answered) say(CHECKS);
+  else if (listening) say('note    It was still listening from before. Run "shortwire doctor" again in two minutes, to see that a notification wakes it too.');
   return answered;
 }
+
+/** The phone looks for about 45 s after an answer, and iOS may start it once or twice more for notifications that came meanwhile. */
+const MAY_LISTEN = 90_000;
 
 const CHECKS = `
 Look at the phone, in this order:

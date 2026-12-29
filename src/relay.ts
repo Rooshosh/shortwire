@@ -46,13 +46,14 @@ class Topic {
   }
 }
 
-export function relay(key: string): Server {
+/** `key` is asked for with every request, so that a new one counts at once and the old one no more. */
+export function relay(key: () => string | Promise<string>): Server {
   const topics: Record<string, Topic> = { jobs: new Topic(), answers: new Topic() };
-  const wanted = Buffer.from(key);
 
   return createServer(async (request, response) => {
     const given = Buffer.from(String(request.headers['x-shortwire-key'] ?? ''));
-    if (given.length !== wanted.length || !timingSafeEqual(given, wanted)) return reply(response, 401, { error: 'wrong key' });
+    const wanted = Buffer.from(await key());
+    if (!wanted.length || given.length !== wanted.length || !timingSafeEqual(given, wanted)) return reply(response, 401, { error: 'wrong key' });
 
     const url = new URL(request.url ?? '/', 'http://relay');
     const [, name, part] = url.pathname.split('/');
