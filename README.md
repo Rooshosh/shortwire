@@ -85,11 +85,11 @@ changing are apart so that you can always allow the first and be asked about the
 ## Limits
 
 - ntfy.sh allows 250 messages a day from one address, which is about 125 commands. Your own ntfy server or `shortwire serve` has more room.
-- A command after a pause takes some seconds, because a notification has to start the Shortcut. Then the phone listens for about 45 seconds, and the next ones are quick.
+- **It is not instant.** On an iPad a command after a pause took about ten seconds: four until the notification had started the Shortcut, the rest to fetch, run and answer. After an answer
+  the phone listens for about 45 seconds, and a command in that time took about seven.
 - Opening an app, a link or Maps needs an unlocked phone.
 - Every wake-up leaves one line in Notification Center, replaced each time.
 - An action that fails in a Shortcut ends it without an answer. shortwire then says that the command may have run, and does not guess.
-- Commands far apart take longer than several in a row, because iOS waits a few seconds between runs.
 - **It cannot use an app that has no Shortcuts actions.** For that you need a tool that sees and taps the screen, such as
   [phonedriver](https://github.com/hridaya423/phonedriver), [agent-iphone](https://github.com/minpeter/agent-iphone) or
   [esp32-iphone-agent](https://github.com/onehumanbeing/esp32-iphone-agent). They can do more. shortwire needs nothing plugged in and leaves the screen alone.
