@@ -1,6 +1,6 @@
 {
   "name": "shortwire",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Let your agent use your iPhone, without tapping through its screen. MCP server and CLI over Apple Shortcuts",
   "type": "module",
   "engines": {
@@ -29,6 +29,8 @@
     "type": "git",
     "url": "git+https://github.com/Rooshosh/shortwire.git"
   },
+  "homepage": "https://github.com/Rooshosh/shortwire#readme",
+  "bugs": "https://github.com/Rooshosh/shortwire/issues",
   "keywords": [
     "iphone",
     "ios",
