@@ -1,6 +1,6 @@
 ---
 name: shortwire
-description: Use the user's iPhone or iPad from here, in the background. Alarms and timers, reminders, calendar, notes, Focus, volume, brightness, battery, location, music, clipboard and more. Use when the user asks for something on their phone, or when their phone knows something you need.
+description: Use the user's iPhone or iPad from here, in the background. Alarms and timers, reminders, calendar, notes, Focus, volume, brightness, battery, location, weather, clipboard and more. Use when the user asks for something on their phone, or when their phone knows something you need.
 ---
 
 # Use the user's iPhone

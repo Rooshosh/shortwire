@@ -1,8 +1,8 @@
 # shortwire: design
 
 **Let your agent use your iPhone, without tapping through its screen.** Claude Code, Codex or any MCP client runs commands on a real
-iPhone or iPad through Apple's own Shortcuts: set an alarm, switch AirPods to transparency, read the battery, find a reminder, turn on a Focus.
-The phone can be locked in a pocket. No jailbreak, no Mac, no cable, no developer account.
+iPhone or iPad through Apple's own Shortcuts: set an alarm, read the battery, find a reminder, turn on Do Not Disturb.
+The phone can have something else on its screen. A locked phone has not been tried yet. No jailbreak, no Mac, no cable, no developer account.
 
 Screen-driving tools (phonedriver, agent-iphone) tap what a person would tap. They can do things shortwire cannot. We say so.
 
@@ -19,7 +19,7 @@ Screen-driving tools (phonedriver, agent-iphone) tap what a person would tap. Th
 - **own relay**: `shortwire serve` keeps jobs and answers on the user's own computer (Tailscale or an HTTPS address). It does the small part of ntfy that is needed, for the topics
   `jobs` and `answers`, so the phone and the computer do the same in both cases. Every request needs `X-Shortwire-Key`. Only the notification goes another way, through Bark.
 
-The phone gets everything from one line, pasted when the Shortcut is added:
+The phone gets everything from one line, which the install page hands over:
 `{"v":1,"jobs":"https://ntfy.sh/<topic>-jobs/raw?poll=1&since=2m","answers":"https://ntfy.sh/<topic>-answers","key":"…","relay_key":"…","only":"…","wake":"…"}`. It uses both addresses as they are.
 It has to be `/raw` (`text/plain`, one job a line) and not `/json`: Shortcuts takes ntfy's `application/x-ndjson` for a file and hands over its name, "json", instead of the text.
 Seen on iOS 27.0. An own relay must do the same.
@@ -65,7 +65,7 @@ every other. `shortwire setup` waits for it. The wake-up is `level: passive` (no
   after four looks, about 10 s. The computer sends its second wake-up only after 13 s, because an answer usually takes about ten.
 - **An answer does not show that a wake-up worked.** On 29 December 2026 eight commands, each a minute after the last, were all answered by a run that such a held wake-up had started before. To test a cold start,
   wait until the device's log shows no request for a while, and then see that the run began after the command was sent.
-- **A quiet notification starts the automation too**: "passive", and with the same collapse id each time, so each replaces the one before. Seen with Apple's push on an iPad, from the ntfy app.
+- **A quiet notification starts the automation too**: "passive", and with the same collapse id each time, so each replaces the one before. Seen with Bark on an iPad.
 - **iOS asks whether the Shortcuts app may use the location only while that app is open.** Started by a notification the command hung for 129 s, failed, and every wake-up waited behind
   it. So a pack that needs such a permission asks for it when a person presses its play button, and doing that once is a step of the installation.
 - **The automation does not see the notification itself but a stream that iOS writes** (`Notification.Delivery` in Biome). In a simulator one installation of an app was left out of it: its notifications showed
@@ -87,8 +87,8 @@ nothing better comes in time: it usually means that phone and computer have diff
 
 ## Two Shortcuts
 
-Until 28 December 2026 every pack was a Shortcut of its own: nine to add, about fifty taps. Now all commands are in **Shortwire Commands**. It runs as fast (1.2 s a command with an own
-relay, 684 actions). It is not part of **Shortwire** itself, because a new version of that loses its setup line and arrives with the automation off, and commands are what changes.
+Until 28 December 2026 every pack was a Shortcut of its own: nine to add, about fifty taps. Now all commands are in **Shortwire Commands**, 685 actions. On an iPad it
+takes about 2.5 s of each command to load and run it. It is not part of **Shortwire** itself, because a new version of that loses its setup line and arrives with the automation off, and commands are what changes.
 
 ## Safety is what the phone allows
 

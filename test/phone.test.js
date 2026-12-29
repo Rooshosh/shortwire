@@ -190,6 +190,12 @@ test('giving up ends the wait', async () => {
   await assert.rejects(phone.run('battery', {}, { signal: stop.signal }), { name: 'AbortError' });
 });
 
+test('the doctor does not need ntfy when there is an own relay', async () => {
+  const { settings } = await start('own relay');
+  settings.ntfy = 'http://127.0.0.1:1';
+  assert.equal(await doctor(settings, catalog, () => {}), true);
+});
+
 test('nobody gets anything from the relay without its key', async () => {
   const { settings } = await start('own relay');
   for (const key of ['', 'wrong', settings.key]) {

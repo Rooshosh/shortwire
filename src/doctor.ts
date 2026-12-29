@@ -16,11 +16,11 @@ export async function doctor(settings: Settings, catalog: Catalog, say: (line: s
     }
   };
 
-  if (!(await step(`${settings.ntfy} can be reached`, () => reach(`${settings.ntfy}/v1/health`)))) return false;
-  if (settings.relay) {
-    const headers = { 'X-Shortwire-Key': settings.relayKey ?? '' };
-    if (!(await step(`${settings.relay} can be reached`, () => reach(`${settings.relay}/jobs/json?poll=1`, headers)))) return false;
-  }
+  const { relay, relayKey = '', ntfy } = settings; // with a relay of your own, ntfy has no part in it
+  const server = relay
+    ? await step(`${relay} can be reached`, () => reach(`${relay}/jobs/json?poll=1`, { 'X-Shortwire-Key': relayKey }))
+    : await step(`${ntfy} can be reached`, () => reach(`${ntfy}/v1/health`));
+  if (!server) return false;
 
   const connected = settings.wake || (await step('the phone has been connected', async () => {
     if (!(await new Channel(settings).connect(5))) throw new Error('not yet. Run "shortwire setup" and follow the page it opens on the phone.');
