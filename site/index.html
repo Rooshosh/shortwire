@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-QVClQ75DaeEgmq6fN7WbiLeRpIjHcWpf3auK62e0/DM='; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-xnm+LI/DgrLaUPTXpJv66cRFUblVCiHr5HZoYCIFW60='; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
@@ -64,12 +64,12 @@ a { color: var(--act) }
 <ol class="with" hidden>
   <li>
     <h2>Get Bark</h2>
-    <p>This free, open-source app gets the notification that starts Shortwire. Open it and turn notifications on. Critical alerts are not needed: press <b>Don't Allow</b>.</p>
+    <p>This free, open-source app gets the notification that starts Shortwire. Open it, press <b>Enable</b> and then <b>Allow</b>. Critical alerts are not needed: press <b>Don't Allow</b>.</p>
     <a class="button" href="https://apps.apple.com/app/bark-custom-notifications/id1403753865">Bark in the App Store</a>
   </li>
   <li>
     <h2>Bring its address here</h2>
-    <p>In Bark, press the copy button on the example. Then come back and press this.</p>
+    <p>In Bark, press <b>Copy</b> under the example. Then come back here and press this.</p>
     <button class="button" id="paste">Paste from Bark</button>
     <input id="bark" placeholder="or paste it here" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="What Bark copied">
     <p class="soft after" id="found" role="status"></p>
@@ -192,7 +192,7 @@ function show(own) {
 function bark(text) {
   mine.wake = barkAddress(text);
   if (mine.wake) keep('bark', mine.wake);
-  find('found').textContent = mine.wake ? 'Found it: ' + mine.wake : text ? 'That is not from Bark. Its copy button is next to the example.' : '';
+  find('found').textContent = mine.wake ? 'Found it: ' + mine.wake : text ? 'That is not from Bark. Its Copy button is under the example.' : '';
   find('connect').classList.toggle('off', !mine.wake);
   find('connect').href = 'shortcuts://run-shortcut?name=Shortwire&input=text&text=' + encodeURIComponent(setupLine(mine));
 }

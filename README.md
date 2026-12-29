@@ -53,7 +53,7 @@ npx shortwire doctor    # finds the step that does not work
 
 The code opens [a page with the steps](https://rooshosh.github.io/shortwire/), with your own setup filled in. Your key stays in the part of the link after the #, which a browser sends to nobody.
 
-1. Install [Bark](https://apps.apple.com/app/bark-custom-notifications/id1403753865), turn notifications on, copy its example and press **Paste from Bark** on the page.
+1. Install [Bark](https://apps.apple.com/app/bark-custom-notifications/id1403753865), press **Enable** and **Allow**, then **Copy**. Press **Paste from Bark** on the page.
 2. Add two Shortcuts: **Shortwire Commands** and **Shortwire**.
 3. **Switch on Shortwire's automation, since it arrives switched off:** the small arrow after "Bark", then **Enabled**.
 4. Press **Connect Shortwire** on the page, then OK, and allow what iOS asks.

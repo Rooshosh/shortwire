@@ -1,12 +1,12 @@
 # On the iPhone, step by step
 
-Tried on an iPad with iPadOS 27.3.1 on 28 December 2026. What was seen only in an iOS 27.0 simulator says so.
+Tried on an iPad with iPadOS 27.3.1 on 28 and 29 December 2026. What was seen only in an iOS 27.0 simulator says so.
 
 ## Install
 
 `npx shortwire setup` shows a code. Scanned with the phone it opens a page with these steps and your own setup in it.
 
-1. **Bark.** Install it from the App Store and open it. Turn notifications on: **Allow**. Critical alerts: **Don't Allow**, they are not needed. Press the copy button on the example.
+1. **Bark.** Install it from the App Store and open it. Press **Enable**, then **Allow**. Critical alerts: **Don't Allow**, they are not needed. Press **Copy** under the example.
    Back on the page: **Paste from Bark**, then **Paste**. It shows the address it found.
 2. **Add Shortwire Commands**, then **Add Shortcut**. Back to the page: **Add Shortwire**, then **Add Shortcut**. 4 taps, and you see Shortwire.
 3. The small arrow after "Bark", then switch **Enabled** on (iOS 27.0 calls it **Automation**, and there you press **Edit** first). It arrives switched off. Leave **Notify** off. 2 taps.

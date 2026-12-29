@@ -71,7 +71,7 @@ async function setup(): Promise<void> {
   }
   if (flags.bark !== undefined) {
     const wake = barkAddress(flags.bark);
-    if (!wake) throw new Error('That is not an address from Bark. It looks like https://api.day.app/ and then letters and numbers. In Bark, press the copy button.');
+    if (!wake) throw new Error('That is not an address from Bark. It looks like https://api.day.app/ and then letters and numbers. In Bark, press Copy.');
     settings.wake = wake;
     await saveSettings(settings);
   }
