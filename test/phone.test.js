@@ -102,7 +102,7 @@ test('the newest address of the phone counts, and only a signed one', async () =
     return fetch(`${ntfy.url}/${settings.topic}-answers`, { method: 'POST', body: JSON.stringify({ v: 1, ...reply, sig: signReply(key, reply) }) });
   };
   delete settings.wake;
-  await say(bark.url.replace('yhz', 'old'));
+  await say(bark.url.replace('example', 'earlier'));
   await say(bark.url);
   await say('https://evil.example/aaaaaaaaaaaaaaaaaaaaaa', 'f'.repeat(64));
   assert.deepEqual(await phone.run('battery', {}), { level: 81, charging: false });

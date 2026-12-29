@@ -27,7 +27,7 @@ test('the page makes the same setup line as the computer', () => {
 });
 
 test('the address of the phone is found in whatever Bark copies', () => {
-  const key = 'yhzD8EsVZ5vuJCxz2mN4aB', at = `https://api.day.app/${key}`;
+  const key = 'exampleKeyFromBark0000', at = `https://api.day.app/${key}`;
   const copied = {
     [at]: at,
     [`${at}/Title/Body?group=a&ttl=1`]: at,

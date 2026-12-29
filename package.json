@@ -17,7 +17,7 @@
   "scripts": {
     "build": "tsc",
     "test": "tsc && node --test test/*.test.js",
-    "prepack": "tsc"
+    "prepack": "node -e \"fs.rmSync('dist',{recursive:true,force:true})\" && tsc"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",

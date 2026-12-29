@@ -58,7 +58,7 @@ export async function fakeNtfy() {
 
 /** Like api.day.app on 29 December 2026. `url` is the address of one phone. */
 export async function fakeBark() {
-  const key = 'yhzD8EsVZ5vuJCxz2mN4aB';
+  const key = 'exampleKeyFromBark0000';
   const bark = { pushes: [], knows: true, onPush: () => {} };
   const server = createServer(async (request, response) => {
     let text = '';
