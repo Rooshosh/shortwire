@@ -2,6 +2,10 @@
 
 Let your agent use your iPhone, without tapping through its screen.
 
+![Three commands in a terminal, and the iPhone beside it: Reminders opens, "Call the dentist" appears in the list, and the question "Dinner?" comes up. Somebody picks Sushi, and the terminal prints Sushi](https://raw.githubusercontent.com/Rooshosh/shortwire/main/docs/demo.gif)
+
+In real time, on a simulated iPhone and with a relay of its own (`shortwire serve`). Over ntfy.sh a command took seven to nine seconds on an iPad.
+
 ```console
 $ npx shortwire run travel-time to="Central Station" by=Walking
 $ npx shortwire run reminder.add title="Call the dentist" due="2027-01-04 09:00"
@@ -10,8 +14,6 @@ $ npx shortwire run do-not-disturb state=on until=18:30
 
 Claude Code, Codex or any MCP client runs commands on a real iPhone or iPad through Apple's own Shortcuts. The phone can lie on
 the table with something else on its screen. No jailbreak, no cable, no developer account, no app of ours, and no Mac.
-
-<!-- DRAFT. Before release: the clip, real output and times from a real device, and the links to the signed files. -->
 
 ## What it can do
 
