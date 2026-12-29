@@ -65,6 +65,9 @@ every other. `shortwire setup` waits for it. The wake-up is `level: passive` (no
 - **A quiet notification starts the automation too**: "passive", and with the same collapse id each time, so each replaces the one before. Seen with Apple's push on an iPad, from the ntfy app.
 - **iOS asks whether the Shortcuts app may use the location only while that app is open.** Started by a notification the command hung for 129 s, failed, and every wake-up waited behind
   it. So a pack that needs such a permission asks for it when a person presses its play button, and doing that once is a step of the installation.
+- **The automation does not see the notification itself but a stream that iOS writes** (`Notification.Delivery` in Biome). In a simulator one installation of an app was left out of it: its notifications showed
+  and started nothing, and a new installation cured it. `xcrun simctl spawn … log stream` shows "Biome trigger fired" and `runSource: trigger` for a real start. Check that and not only that an answer came: a run
+  that is still listening answers too.
 - **After failed runs in a row iOS holds the automation back**, first for seconds, then up to about two minutes. Wake-ups in that time do nothing. Seen in the simulator.
 - **So a job without an answer may still run, as long as it is not older than 120 s.** The computer has to say so, and not that nothing happened.
 - **Each job is remembered as soon as its signature is good**, before it runs. Several wake-ups run it once, and one that failed is not tried again.
