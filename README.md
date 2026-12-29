@@ -34,8 +34,8 @@ the table with something else on its screen. No jailbreak, no cable, no develope
 
 ## How it works
 
-1. Your computer signs a job and leaves it on [ntfy](https://ntfy.sh), an open-source notification service.
-2. A quiet ntfy notification starts the Shortcut **Shortwire** on the phone. iOS 27 lets a notification start a Shortcut.
+1. Your computer signs a job and leaves it on [ntfy.sh](https://ntfy.sh), which keeps it until the phone fetches it.
+2. A quiet notification from [Bark](https://github.com/Finb/Bark), a free open-source app, starts the Shortcut **Shortwire** on the phone. iOS 27 lets a notification start a Shortcut.
 3. Shortwire checks the signature, runs the command and posts a signed answer.
 
 The answer comes from Apple's own actions and not from reading a picture of the screen, so there is no screen to misread.
@@ -53,9 +53,9 @@ npx shortwire doctor    # finds the step that does not work
 
 The code opens [a page with the steps](https://rooshosh.github.io/shortwire/), with your own setup filled in. Your key stays in the part of the link after the #, which a browser sends to nobody.
 
-1. Install [ntfy](https://apps.apple.com/app/ntfy/id1625396347), allow notifications, and subscribe to your topic.
+1. Install [Bark](https://apps.apple.com/app/bark-custom-notifications/id1403753865), turn notifications on, copy its example and press **Paste from Bark** on the page.
 2. Add two Shortcuts: **Shortwire Commands** and **Shortwire**.
-3. **Switch on Shortwire's automation, since it arrives switched off:** the small arrow after "ntfy", then **Enabled**.
+3. **Switch on Shortwire's automation, since it arrives switched off:** the small arrow after "Bark", then **Enabled**.
 4. Press **Connect Shortwire** on the page, then OK, and allow what iOS asks.
 
 That is about twenty taps. New commands later need two or three: add Shortwire Commands again and press **Replace**.
@@ -76,17 +76,16 @@ changing are apart so that you can always allow the first and be asked about the
 
 - **Whoever runs the ntfy server can read what your agent asks and what the phone answers**, your location and reminders included. They cannot
   give commands or make up answers, because both are signed with a key that only your computer and phone have.
-- To keep it to yourself, run `npx shortwire serve` on your computer, with an address that the phone reaches, for example through Tailscale. Then ntfy
-  only delivers the notification, which never says what the job is. Or [run your own ntfy](https://docs.ntfy.sh/install/).
+- To keep it to yourself, run `npx shortwire serve` on your computer, with an address that the phone reaches, for example through Tailscale. Or [run your own ntfy](https://docs.ntfy.sh/install/).
+- Bark's server, api.day.app, only learns when your agent uses the phone, and never what for. It can be [your own](https://bark.day.app/#/en-us/deploy) too.
 - **An agent can be fooled.** A web page or an email can contain text that tells it to do something with your phone. So have your client ask you before
   `change_phone`, and allow only the commands you want used, with `setup --only`. `url.open` can open any link, and `location` tells where you are.
 - The setup line is a key to your phone. If somebody has seen it, run `npx shortwire setup --new` and paste the new one.
 
 ## Limits
 
-- **ntfy.sh passes only a few notifications on to iPhones**: about ten in one go and then ten an hour, and [until minute 23 of an hour many are lost](https://github.com/binwiederhier/ntfy/issues/2249). After a command the phone listens for about forty seconds more, so
-  commands in a row need only one. ntfy is changing this.
-- ntfy.sh also allows 250 messages a day, which is about 80 to 125 commands. Your own ntfy server or `shortwire serve` has more room.
+- ntfy.sh allows 250 messages a day from one address, which is about 125 commands. Your own ntfy server or `shortwire serve` has more room.
+- A command after a pause takes some seconds, because a notification has to start the Shortcut. Then the phone listens for about forty seconds, and the next ones are quick.
 - Opening an app, a link or Maps needs an unlocked phone.
 - Every wake-up leaves one line in Notification Center, replaced each time.
 - An action that fails in a Shortcut ends it without an answer. shortwire then says that the command may have run, and does not guess.

@@ -6,9 +6,10 @@ Tried on an iPad with iPadOS 27.3.1 on 28 December 2026. What was seen only in a
 
 `npx shortwire setup` shows a code. Scanned with the phone it opens a page with these steps and your own setup in it.
 
-1. **ntfy.** Install it from the App Store and open it. Notifications: **Allow**. Critical alerts: **Don't Allow**, they are not needed. Press **+**, paste your topic, **Subscribe**.
+1. **Bark.** Install it from the App Store and open it. Turn notifications on: **Allow**. Critical alerts: **Don't Allow**, they are not needed. Press the copy button on the example.
+   Back on the page: **Paste from Bark**, then **Paste**. It shows the address it found.
 2. **Add Shortwire Commands**, then **Add Shortcut**. Back to the page: **Add Shortwire**, then **Add Shortcut**. 4 taps, and you see Shortwire.
-3. The small arrow after "ntfy", then switch **Enabled** on (iOS 27.0 calls it **Automation**, and there you press **Edit** first). It arrives switched off. Leave **Notify** off. 2 taps.
+3. The small arrow after "Bark", then switch **Enabled** on (iOS 27.0 calls it **Automation**, and there you press **Edit** first). It arrives switched off. Leave **Notify** off. 2 taps.
 
    <img src="../docs/install/1-automation-off.png" width="230" alt="Shortwire in the editor, with Automation switched off"> <img src="../docs/install/2-automation-on.png" width="230" alt="The same with Automation switched on">
 
@@ -61,16 +62,16 @@ Adding Shortwire Commands again brings its questions back.
 
 ## What shows on the screen
 
-Commands run without opening anything. Each wake-up is a notification from ntfy named "shortwire". `shortwire` sends it with low priority and always as the
+Commands run without opening anything. Each wake-up is a notification from Bark named "shortwire". `shortwire` sends it as a passive one and always as the
 same one, so there is no banner, and one line that is replaced each time, on the Lock Screen and in Notification Center.
 `notify`, `ask`, `choose`, `app.open`, `url.open`, `home-screen` and `directions` are meant to be seen.
 
-**Recommended:** in Settings, Apps, ntfy, Notifications, switch **Lock Screen** and **Banners** off and leave **Notification Center** on. The line is then only in
-Notification Center. This is for all of ntfy, so skip it if you use ntfy for other things. Never switch **Allow Notifications** off: nothing would start.
+**Recommended:** in Settings, Apps, Bark, Notifications, switch **Lock Screen** and **Banners** off and leave **Notification Center** on. The line is then only in
+Notification Center. This is for all of Bark, so skip it if you use Bark for other things. Never switch **Allow Notifications** off: nothing would start.
 
 What was tried in the simulator, each time with a phone at rest:
 
-| ntfy's notification | Automation started | Banner |
+| The notification (from a stand-in app) | Automation started | Banner |
 |---|---|---|
 | default settings, ordinary notification | 3 of 3 | yes |
 | default settings, low priority ("passive") | 6 of 6 | no; on the Lock Screen it is listed |
@@ -82,8 +83,8 @@ What was tried in the simulator, each time with a phone at rest:
 
 Everything off is not recommended: we have not seen how quickly Apple delivers a push then.
 
-**With Apple's real push, on the iPad:** a passive notification that replaces the one before started the automation 3 times, in 4 to 6 seconds, with another app in front and nothing to see
-on the screen. Others never came: tries in the first 20 minutes of an hour, and tries after more than ten in half an hour. Both are known limits of ntfy.sh, see the README.
+**With Apple's real push, on an iPad:** a passive notification that replaces the one before started the automation 3 times, in 4 to 6 seconds, with another app in front and nothing to see
+on the screen. Those came from the ntfy app, which shortwire used until 28 December 2026. Not yet seen on a device: the same with Bark.
 
 ## If nothing happens
 

@@ -81,8 +81,7 @@ class Phone:
         if shortwire.BARK['BundleIdentifier'] not in sh('xcrun', 'simctl', 'listapps', self.udid):
             sh('xcrun', 'simctl', 'install', self.udid, self.tools / 'bark.app')
             sh('xcrun', 'simctl', 'launch', self.udid, shortwire.BARK['BundleIdentifier'])
-            time.sleep(3)
-            self.say_yes()
+            self.tap(*self.wait_for('Allow'))
 
     def install(self, shortcuts, line):
         """Put in the ones that changed. A new Shortwire arrives with its automation off, as on a phone."""
@@ -102,16 +101,15 @@ class Phone:
             self.set_up(line)
         note.write_text(json.dumps({**before, **now}))
 
+    def link(self, line):
+        """What the button on the install page opens."""
+        sh('xcrun', 'simctl', 'openurl', self.udid, f'shortcuts://run-shortcut?name={shortwire.NAME}&input=text&text={urllib.parse.quote(line)}')
+
     def set_up(self, line):
-        """Start Shortwire and paste the setup line, as a person does."""
-        subprocess.run(['xcrun', 'simctl', 'pbcopy', self.udid], input=line, text=True)
-        sh('xcrun', 'simctl', 'openurl', self.udid, f'shortcuts://run-shortcut?name={shortwire.NAME}')
-        x, y = self.wait_for('Text')
-        while 'Paste' not in self.screen():
-            sh(self.axe, 'touch', '-x', x + 60, '-y', y, '--down', '--up', '--delay', '1', '--udid', self.udid)
-            time.sleep(.5)
-        for button in 'Paste', 'Done', 'OK':
-            self.tap(*self.wait_for(button))
+        """Connect Shortwire, as a person does from the install page."""
+        self.link(line)
+        self.wait_for('Connect this device to')
+        self.tap(*self.wait_for('OK'))
         for _ in range(14):     # it goes on looking for commands, and iOS asks about the server
             time.sleep(.8)
             question = self.say_yes()
@@ -121,7 +119,7 @@ class Phone:
         print('set up')
 
     def wait_for(self, words):
-        for _ in range(30):
+        for _ in range(100):        # a new simulator is slow at first
             seen = self.screen()
             if words in seen:
                 time.sleep(.4)
@@ -233,8 +231,8 @@ def run(phone, server, sent, seconds=25):
     return wait(phone, server, sent['id'], seconds)
 
 
-def setup_line(server):
-    return json.dumps({'v': 1, 'jobs': f'{server}/{BASE}-jobs/raw?poll=1&since=2m', 'answers': f'{server}/{BASE}-answers', 'key': KEY, 'wake': WAKE})
+def setup_line(server, **more):
+    return json.dumps({'v': 1, 'jobs': f'{server}/{BASE}-jobs/raw?poll=1&since=2m', 'answers': f'{server}/{BASE}-answers', 'key': KEY, 'wake': WAKE, **more}, separators=(',', ':'))
 
 
 def address():

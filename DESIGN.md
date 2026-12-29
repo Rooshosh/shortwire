@@ -8,20 +8,19 @@ Screen-driving tools (phonedriver, agent-iphone) tap what a person would tap. Th
 
 ## How a command travels
 
-1. The computer writes a job to the relay and publishes a wake-up with ntfy (https://ntfy.sh, open source, free iPhone app).
-2. The ntfy notification starts the Shortcut **Shortwire** (iOS 27 automation "when I get a notification", app ntfy, title "shortwire").
+1. The computer writes a job to the relay and sends a wake-up with Bark (https://github.com/Finb/Bark, open source, free iPhone app).
+2. Bark's notification starts the Shortcut **Shortwire** (iOS 27 automation "when I get a notification", app Bark, title "shortwire").
 3. Shortwire fetches the job, checks its signature, runs the Shortcut **Shortwire Commands** by name with the arguments, and posts the answer.
 4. It looks for a follow-up for about 40 s, so several commands need one wake-up.
 
 ## The channel: two ways, same words
 
-- **ntfy** (default, nothing to run): jobs in topic `<topic>-jobs`, answers in `<topic>-answers`, notifications in `<topic>`, which is `sw-` and 32 random hex characters.
-  The notification never says what the job is. Whoever runs the server can read jobs and answers: say this plainly, at setup and in the README.
+- **ntfy** (default, nothing to run): jobs in topic `<topic>-jobs`, answers in `<topic>-answers`. `<topic>` is `sw-` and 32 random hex characters. Nobody needs the ntfy app. Whoever runs the server can read jobs and answers: say this plainly, at setup and in the README.
 - **own relay**: `shortwire serve` keeps jobs and answers on the user's own computer (Tailscale or an HTTPS address). It does the small part of ntfy that is needed, for the topics
-  `jobs` and `answers`, so the phone and the computer do the same in both cases. Every request needs `X-Shortwire-Key`. Only the notification goes through ntfy.
+  `jobs` and `answers`, so the phone and the computer do the same in both cases. Every request needs `X-Shortwire-Key`. Only the notification goes another way, through Bark.
 
 The phone gets everything from one line, pasted when the Shortcut is added:
-`{"v":1,"jobs":"https://ntfy.sh/<topic>-jobs/raw?poll=1&since=2m","answers":"https://ntfy.sh/<topic>-answers","key":"…","relay_key":"…"}`. It uses both addresses as they are.
+`{"v":1,"jobs":"https://ntfy.sh/<topic>-jobs/raw?poll=1&since=2m","answers":"https://ntfy.sh/<topic>-answers","key":"…","relay_key":"…","only":"…","wake":"…"}`. It uses both addresses as they are.
 It has to be `/raw` (`text/plain`, one job a line) and not `/json`: Shortcuts takes ntfy's `application/x-ndjson` for a file and hands over its name, "json", instead of the text.
 Seen on iOS 27.0. An own relay must do the same.
 
@@ -30,7 +29,17 @@ open connection, a command costs two or three messages, and a job that is too lo
 
 A job on ntfy.sh can be fetched only about 1.3 s after it was sent (5 of 5 tries), although an open connection gets it at once. A phone that wakes faster than that finds nothing on
 its first look. So Shortwire looks at about 1, 2, 4, 7, 11, 16, 22, 29 and 37 s, and starts over after each job. The computer remembers when the phone last answered
-(a file next to the settings), and within 30 s of that sends no wake-up unless nothing comes for 10 s: ntfy.sh passes about ten an hour on to an iPhone.
+(a file next to the settings), and within 30 s of that sends no wake-up unless nothing comes for 10 s.
+
+## Waking the phone
+
+A Shortcut cannot wait for the network in the background, so something has to start it, and that is a notification. The first version used the ntfy app. ntfy.sh sends to iPhones through topics of Google's
+Firebase, which fail for part of every hour, and gives a free topic about ten in one go and then ten an hour ([ntfy #2249](https://github.com/binwiederhier/ntfy/issues/2249), still so on 29 December 2026). On an iPad
+3 of 5 cold starts worked. That is too few for an agent that works for an hour.
+
+**Bark** sends to Apple directly and does [not limit normal use](https://github.com/Finb/Bark/blob/master/docs/en-us/faq.md). It makes its address, `https://api.day.app/<key>`, on the phone, so the computer cannot know it before.
+The install page takes it from the clipboard and adds it to the setup line as `wake`. When a person has connected Shortwire, it sends the address to the computer as an answer with the id `connected`, signed like
+every other. `shortwire setup` waits for it. The wake-up is `level: passive` (no banner), with a fixed `id` (each replaces the last) and `isArchive: 0` (nothing in Bark's history).
 
 ## What iOS does
 
@@ -53,8 +62,7 @@ its first look. So Shortwire looks at about 1, 2, 4, 7, 11, 16, 22, 29 and 37 s,
   this device", and the log names the action. Finding reminder lists and playing music by name are refused, so neither is a command. Every signed file has to be added once by hand.
 - **After a run iOS waits about 7 s before it starts the next**, also for a notification that came during the run. Seen in the simulator. A job that comes while a run is still
   looking is taken by that run.
-- **A quiet notification starts the automation too**: low priority, which the ntfy app makes "passive", and with a fixed `Sequence-ID`, which ntfy makes the collapse id, so
-  each replaces the one before. Seen in the simulator, not yet with Apple's push. ntfy's delete and clear do nothing on an iPhone: the app ignores them.
+- **A quiet notification starts the automation too**: "passive", and with the same collapse id each time, so each replaces the one before. Seen with Apple's push on an iPad, from the ntfy app.
 - **iOS asks whether the Shortcuts app may use the location only while that app is open.** Started by a notification the command hung for 129 s, failed, and every wake-up waited behind
   it. So a pack that needs such a permission asks for it when a person presses its play button, and doing that once is a step of the installation.
 - **After failed runs in a row iOS holds the automation back**, first for seconds, then up to about two minutes. Wake-ups in that time do nothing. Seen in the simulator.

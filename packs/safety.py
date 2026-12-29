@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Check in the simulator that Shortwire refuses what it must, and runs a job once. Same needs as simulate.py.
 
-  safety.py [--bursts] [--ntfy URL]      --bursts: only the wake-ups close together, more of them
+  safety.py [--bursts | --connecting] [--ntfy URL]      only the wake-ups close together, more of them, or only the setup line
 """
 import json
 import sys
@@ -52,8 +52,23 @@ HARD = {
 }
 
 
+def connecting(server, phone, shortcuts, expect, report):
+    """The setup line: who may give it, what the phone tells the computer after that, and the list of allowed commands in it."""
+    phone.install(shortcuts, simulate.setup_line(server, only='battery time'))
+    told = simulate.answers(server, 'connected')
+    report({'ok': True, 'answer': {'wake': simulate.WAKE}} in told, 'the phone tells how to wake it', told[-1:])
+    phone.link(simulate.setup_line('http://127.0.0.1:1').replace(simulate.KEY, 'x' * 64))
+    time.sleep(6)
+    report('Connect this device to' not in str(phone.screen()), 'a link cannot connect a phone that is connected', '')
+    expect('and it still answers', simulate.job(build.COMMANDS, {'command': 'battery'}), '"ok": true')
+    expect('a command that is not in the list', simulate.job(build.COMMANDS, {'command': 'state'}), 'does not allow state')
+    expect('a name that begins like one in the list', simulate.job(build.COMMANDS, {'command': 'batter'}), 'does not allow batter')
+    phone.install(shortcuts, simulate.setup_line(server))
+
+
 def main():
-    server, phone = simulate.start([*build.shortcuts(), *helpers(simulate.address())])
+    shortcuts = [*build.shortcuts(), *helpers(simulate.address())]
+    server, phone = simulate.start(shortcuts)
     battery, job, sent, wrong = {'command': 'battery'}, simulate.job, [], []
 
     def report(good, title, more):
@@ -67,6 +82,9 @@ def main():
         got, _, asked = simulate.wait(phone, server, one['id'], 40)
         report(part in json.dumps(got), title, f'{json.dumps(got)} {asked or ""}')
 
+    if '--connecting' in sys.argv:
+        connecting(server, phone, shortcuts, expect, report)
+        raise SystemExit(f'{len(wrong)} wrong' if wrong else 0)
     only_bursts = '--bursts' in sys.argv
     for title, words, times in [(k, v, 1) for k, v in HARD.items() if not only_bursts] + [('6,000 letters and emoji', ' \u00e6"\n\U0001f600x' * 100, 10)][:not only_bursts]:
         one = job('Shortwire Test Echo', {'command': 'echo', 'text': words, 'times': times})
@@ -102,6 +120,7 @@ def main():
     expect('the next job after one that breaks', job(build.COMMANDS, battery), '"ok": true')
     ran = [m for m in simulate.messages(server, 'ran', broken['t']) if 'broken' in m]
     report(len(ran) == 1, 'a job that breaks is not run again', f'ran {len(ran)} time(s)')
+    connecting(server, phone, shortcuts, expect, report)
     counts = {title: len(simulate.answers(server, ident)) for title, ident in sent}
     forged = 'wrong key', 'changed after signing'       # these may be answered again on the next wake-up
     report(all(n == 1 for title, n in counts.items() if title not in forged), 'each genuine job is answered once', counts)

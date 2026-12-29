@@ -105,7 +105,7 @@ export function setupLine(s: Settings): string {
   return JSON.stringify({
     v: 1,
     jobs: `${at}${slash}jobs/raw?poll=1&since=2m${auth && `&${auth}`}`,
-    // ntfy.sh passes only a few messages an hour on to iPhones, so nothing but the wake-up may count as one.
+    // Nobody subscribes to this with the ntfy app, so ntfy need not pass it on to phones.
     answers: `${at}${slash}answers${s.relay ? '' : `?firebase=no${auth && `&${auth}`}`}`,
     key: s.key,
     ...(s.relayKey && { relay_key: s.relayKey }),

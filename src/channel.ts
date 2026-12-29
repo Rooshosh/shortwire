@@ -127,7 +127,7 @@ async function refusal(response: Response): Promise<Refused> {
   const where = new URL(response.url).host;
   if (response.status === 401 || response.status === 403) return new Refused(`${where} does not accept the key or token.`);
   if (response.status === 429) {
-    const message = `${where} takes no more messages from here for now: ${why}. ntfy.sh allows 250 a day, and a command takes two or three.`;
+    const message = `${where} takes no more messages from here for now: ${why}. ntfy.sh allows 250 a day, and a command takes two.`;
     return new Refused(message, !/daily|quota/i.test(why));
   }
   return new Refused(`${where} answered ${response.status}: ${why}`);

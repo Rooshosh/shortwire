@@ -35,6 +35,8 @@ ol > li { counter-increment: step; position: relative; background: var(--card); 
 ol > li::before { content: counter(step); position: absolute; left: 1rem; top: .95rem; width: 1.55rem; height: 1.55rem; border-radius: 50%; background: var(--text); color: var(--card); font-size: .85rem; font-weight: 600; display: grid; place-items: center }
 .button { display: inline-block; min-height: 44px; padding: .58rem 1.1rem; border: 0; border-radius: 999px; background: var(--act); color: var(--on-act); font: inherit; font-weight: 600; text-decoration: none; cursor: pointer }
 .button:active { opacity: .7 }
+.button + .button { margin-top: .5rem }
+#found { overflow-wrap: anywhere }
 input { display: block; width: 100%; margin: .6rem 0 0; padding: .6rem .7rem; border: 1px solid var(--line); border-radius: 10px; background: var(--back); color: var(--text); font: 16px ui-monospace, Menlo, monospace }
 .off { opacity: .35; pointer-events: none }
 .link { padding: 0; border: 0; background: none; color: var(--act); font: inherit; text-decoration: underline; cursor: pointer }

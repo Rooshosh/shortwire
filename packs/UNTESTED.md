@@ -40,8 +40,8 @@ and refuses some settings. To try them on a phone:
 
 ## Also to look at on a phone
 
-- **Starts by push, many of them:** how many of ten arrive when they are five minutes apart, from a locked phone, and with Lock Screen and Banners off. On the iPad 3 of 5 cold starts worked in ntfy's
-  good minutes; the other two came after ntfy.sh's limit for one topic was used up.
+- **Starts by Bark's push, many of them:** how many of ten arrive when they are a minute apart, and from a locked phone, and with Lock Screen and Banners off. And the way of the address: copied in Bark, pasted on
+  the page, sent to the computer.
 - A phone that is locked: `app.open`, `url.open`, `home-screen` and `directions` should answer that it is.
 - `setup --only`: that the phone refuses a command that is not in the list. Built and tested here, not yet seen on a device.
 - The last change of both files (a longer look for commands, no question about "output 1 location") was made after the iPad was handed back.
