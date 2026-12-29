@@ -778,53 +778,11 @@
    ]
   },
   {
-   "name": "note.read",
-   "pack": "notes",
-   "kind": "read",
-   "does": "The text of a note.",
-   "args": [
-    {
-     "name": "title",
-     "type": "string",
-     "required": true,
-     "does": "the whole title; of several the newest"
-    }
-   ],
-   "ios": "27.0",
-   "tested": [
-    "iPad, iPadOS 27.3.1"
-   ]
-  },
-  {
    "name": "note.add",
    "pack": "notes",
    "kind": "change",
    "does": "Make a note. The first line is its title.",
    "args": [
-    {
-     "name": "text",
-     "type": "string",
-     "required": true,
-     "does": "the text"
-    }
-   ],
-   "ios": "27.0",
-   "tested": [
-    "iPad, iPadOS 27.3.1"
-   ]
-  },
-  {
-   "name": "note.append",
-   "pack": "notes",
-   "kind": "change",
-   "does": "Add text at the end of a note.",
-   "args": [
-    {
-     "name": "title",
-     "type": "string",
-     "required": true,
-     "does": "the whole title; of several the newest"
-    },
     {
      "name": "text",
      "type": "string",

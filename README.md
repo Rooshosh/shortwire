@@ -17,7 +17,7 @@ the table with something else on its screen. No jailbreak, no cable, no develope
 
 ## What it can do
 
-57 commands, all in one Shortcut. 54 have run on an iPad with iPadOS 27.3.1, the other 3 (sound and Do Not Disturb) in Apple's simulator.
+55 commands, all in one Shortcut. 52 have run on an iPad with iPadOS 27.3.1, the other 3 (sound and Do Not Disturb) in Apple's simulator.
 
 | | Reads | Changes |
 |---|---|---|
@@ -27,7 +27,7 @@ the table with something else on its screen. No jailbreak, no cable, no develope
 | **Clock** | alarms, time left on the timer | timer, stopwatch, add an alarm, switch one on or off |
 | **Reminders** | open ones, by title, by date | add, move, tick off, open again |
 | **Calendar** | next events, by date, by title | add an event |
-| **Notes** | find, read | new note, add to a note |
+| **Notes** | find by title | new note |
 | **Places** | location, weather, places nearby, travel time, distance | show the way in Maps |
 | **Apps** | the open app, clipboard; ask the person a question and get the answer | open an app or a link, notification, clipboard |
 
@@ -100,7 +100,7 @@ changing are apart so that you can always allow the first and be asked about the
 ## Make your own command
 
 Commands are short Python functions that write a Shortcut: see [packs/](packs/README.md). A command is listed only when it has run, and
-[the catalog](packs/catalog.json) says where. [More commands](packs/UNTESTED.md) are written and wait for somebody to try them on a phone: setting the volume,
-music, AirPods, flashlight. A report that one works, or does not, is very welcome.
+[the catalog](packs/catalog.json) says where. [More commands](packs/UNTESTED.md) are written and wait for somebody to try them on a phone: reading a
+note and adding to it, setting the volume, music, AirPods, flashlight. A report that one works, or does not, is very welcome.
 
 [How it is built and why](DESIGN.md). MIT licence.

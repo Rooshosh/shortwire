@@ -224,6 +224,27 @@ class Catalog(unittest.TestCase):
                 names = {action['WFWorkflowActionIdentifier'], f"{app_action.get('BundleIdentifier')}.{app_action.get('AppIntentIdentifier')}"}
                 self.assertFalse(names & REFUSED, s.name)
 
+    def test_nothing_is_changed_or_read_by_title_without_comparing_it(self):
+        """Find once gave another note than the one asked for. These act only inside a comparison of the title, or after one that failed."""
+        acts = ('appendnote', 'setters.reminders')
+        for pack in build.packs(untested=True):
+            compared, open_, seen = set(), [], 0
+            for action in pack.actions:
+                p, kind = action['WFWorkflowActionParameters'], action['WFWorkflowActionIdentifier']
+                if kind.endswith('conditional'):
+                    if p['WFControlFlowMode'] == 0:
+                        asked = "'DictionaryKey': 'title'" in str(p.get('WFConditionalActionString', ''))
+                        open_.append((p['WFCondition'], asked))
+                    elif p['WFControlFlowMode'] == 2:
+                        condition, asked = open_.pop()
+                        if condition == 5 and asked:
+                            compared.add(len(open_))            # "is not" ended in an answer, so what follows is the right one
+                        compared = {depth for depth in compared if depth <= len(open_)}
+                if kind.endswith(acts):
+                    seen += 1
+                    self.assertTrue((4, True) in open_ or compared, f'{pack.name}: {kind}')
+            self.assertEqual(seen, {'Shortwire Notes': 1, 'Shortwire Reminders': 3}.get(pack.name, 0), pack.name)
+
     def test_nothing_sends_calls_deletes_or_pays(self):
         for s in EVERYTHING:
             for action in s.actions:

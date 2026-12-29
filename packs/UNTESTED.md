@@ -30,6 +30,14 @@ and refuses some settings. To try them on a phone:
 - `play.previous`: not run with music
 - `play.seek`: not run
 
+## Notes
+
+Both were in 0.1.0 and 0.1.1 and were taken out: asked for a title that does not exist, Find gave the newest note instead. Now the Shortcut compares every title itself. Before they come back, on a phone where
+nothing can be lost: a title that does not exist while another note is the newest, one that is the beginning of another title, and one that two notes have.
+
+- `note.read`: changed since it was tested
+- `note.append`: changed since it was tested
+
 ## AirPods
 
 - `airpods`: no AirPods; look first whether the phone asks which ones when the pack is added

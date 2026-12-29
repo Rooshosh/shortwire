@@ -72,6 +72,8 @@ every other. `shortwire setup` waits for it. The wake-up is `level: passive` (no
   and started nothing, and a new installation cured it. `xcrun simctl spawn … log stream` shows "Biome trigger fired" and `runSource: trigger` for a real start. Check that and not only that an answer came: a run
   that is still listening answers too.
 - **After failed runs in a row iOS holds the automation back**, first for seconds, then up to about two minutes. Wake-ups in that time do nothing. Seen in the simulator.
+- **"Is" in a Find action may not hold.** Asked for a note by a title that did not exist, Find gave the newest note, and a command wrote into it (iOS 27.3.1, 28 December 2026). So a command that acts on
+  one thing, or shows it, compares the title once more itself.
 - **So a job without an answer may still run, as long as it is not older than 120 s.** The computer has to say so, and not that nothing happened.
 - **Each job is remembered as soon as its signature is good**, before it runs. Several wake-ups run it once, and one that failed is not tried again.
 
@@ -87,7 +89,7 @@ nothing better comes in time: it usually means that phone and computer have diff
 
 ## Two Shortcuts
 
-Until 28 December 2026 every pack was a Shortcut of its own: nine to add, about fifty taps. Now all commands are in **Shortwire Commands**, 685 actions. On an iPad it
+Until 28 December 2026 every pack was a Shortcut of its own: nine to add, about fifty taps. Now all commands are in **Shortwire Commands**, 677 actions. On an iPad it
 takes about 2.5 s of each command to load and run it. It is not part of **Shortwire** itself, because a new version of that loses its setup line and arrives with the automation off, and commands are what changes.
 
 ## Safety is what the phone allows

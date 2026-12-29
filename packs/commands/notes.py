@@ -1,5 +1,5 @@
 """Apple's Notes. Nothing here deletes or replaces text."""
-from pack import CONTAINS, IS, LIMIT, Pack, arg
+from pack import CONTAINS, LIMIT, Pack, arg
 from shortcut import rows, text
 
 NOTES = 'com.apple.mobilenotes'
@@ -13,11 +13,13 @@ def make(only):
                         WFContentItemFilter=rows(('Name', operator, {'Unit': 4, 'String': text(ref)})), WFContentItemLimitEnabled=True, WFContentItemLimitNumber=limit,
                         WFContentItemSortProperty='Last Modified Date', WFContentItemSortOrder='Latest First')
 
-    def one():
-        found = find(IS, p.arg('title'), 1)
-        with p.if_(found, 'has no value'):
-            p.fail('No note has this title. notes.find shows the titles.')
-        return found
+    def with_this_title(act):
+        """Does `act` with the newest note of exactly this title, or says that there is none. Every title is compared here: asked for a title
+        that did not exist, Find with "is" once gave the newest note instead, and text went into it."""
+        with p.each(find(CONTAINS, p.arg('title'), 50)) as note:
+            with p.if_(note.prop('Name', 'name'), 'is', p.arg('title')):
+                act(note)
+        p.fail('No note has this title. notes.find shows the titles.')
     title = arg('title', 'string', 'the whole title; of several the newest')
 
     @p.command('notes.find', 'read', 'Search notes by title.', arg('text', 'string', 'part of the title'), LIMIT)
@@ -27,7 +29,7 @@ def make(only):
 
     @p.command('note.read', 'read', 'The text of a note.', title)
     def _():
-        p.give(one().prop('Body', 'content'))
+        with_this_title(lambda note: p.give(note.prop('Body', 'content')))
 
     @p.command('note.add', 'change', 'Make a note. The first line is its title.', arg('text', 'string', 'the text'))
     def _():
@@ -35,5 +37,8 @@ def make(only):
 
     @p.command('note.append', 'change', 'Add text at the end of a note.', title, arg('text', 'string', 'the text'))
     def _():
-        p.intent(NOTES, 'AppendToNoteLinkAction', _action='is.workflow.actions.appendnote', _title='Notes', WFNote=one(), WFInput=text(p.arg('text')))
+        def append(note):
+            p.intent(NOTES, 'AppendToNoteLinkAction', _action='is.workflow.actions.appendnote', _title='Notes', WFNote=note, WFInput=text(p.arg('text')))
+            p.give('done')
+        with_this_title(append)
     return p

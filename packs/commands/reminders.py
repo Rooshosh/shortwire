@@ -3,6 +3,9 @@ from pack import BETWEEN, CONTAINS, IS, LIMIT, WHEN, Pack, arg
 from shortcut import text, truth
 
 
+NONE = 'No such reminder. reminders.find shows the titles.'
+
+
 def make(only):
     p = Pack('reminders', 'Reminders', 'Find, add and tick off reminders', only)
 
@@ -39,7 +42,9 @@ def make(only):
     def the_one(done):
         found = p.find('filter.reminders', ('Title', IS, p.arg('title')), ('Is Completed', IS, done), limit=1, sort='Due Date')
         with p.if_(found, 'has no value'):
-            p.fail('No such reminder. reminders.find shows the titles.')
+            p.fail(NONE)
+        with p.if_(found.prop('Title'), 'is not', p.arg('title')):      # Find is not trusted alone: see notes.py
+            p.fail(NONE)
         return found
 
     @p.command('reminder.reschedule', 'change', 'Give an open reminder another time.', arg('title', 'string', 'the whole title'), arg('due', 'string', f'such as {WHEN}'))
