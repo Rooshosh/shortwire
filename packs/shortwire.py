@@ -13,6 +13,8 @@ CLOCK_SLACK = 120       # seconds a job's time may be off
 LOOKS = 9               # looks without a job before it stops, with 1, 2, 3 up to 8 s between them, about 45 s in all: an agent thinks for some
                         # seconds between two commands, and a phone that still looks answers in one. ntfy.sh hands out a job only
                         # 1.3 s after it was sent, so the first look may find nothing
+FEW = 4                 # looks when nothing has come at all, about 10 s. iOS keeps every wake-up that came during a run and starts a run for
+                        # each one afterwards, and those must not listen for 45 s each
 KEPT = 3700             # characters of ids remembered, a hundred of them, so a job that comes twice runs once
 SEEN, TURN = 'shortwire-seen', 'shortwire-turn'        # names in what Shortcuts stores between runs
 SETUP = 'shortwire-setup'       # kept for this Shortcut alone: another one that asks for the same name gets nothing
@@ -51,6 +53,9 @@ def dispatcher():
                 s.set('job', s.do('detect.dictionary', 'Dictionary', WFInput=s.text(line)))
                 _handle(s, var('job'))
         s.section = 'wait'
+        with s.if_(var('idle'), '>', FEW - 1):
+            with s.if_(var('stay'), 'has no value'):
+                s.do('exit')
         with s.if_(var('idle'), '>', LOOKS - 1):
             s.do('exit')
         s.do('delay', WFDelayTime=var('idle'))
@@ -74,6 +79,7 @@ def _by_link(s):
 def _by_hand(s):
     """What the play button does: ask for the setup line, or offer a new one. Then the run goes on, so that iOS asks what it has to
     ask, for example about the server, while somebody is there to answer."""
+    s.set('stay', s.text('yes'))
     s.set('ask', s.text('yes'))
     with s.if_(var('line'), 'has a value'):
         choices = s.do('text.split', 'Split Text', text=f'{LOOK}\n{REPLACE}', WFTextSeparator='New Lines')
@@ -166,6 +172,7 @@ def _answer(s, ident, key):
     s.do('downloadurl', 'Contents of URL', WFURL=text(var('setup').key('answers')), WFHTTPMethod='POST', ShowHeaders=True,
          WFHTTPHeaders=_headers(), WFHTTPBodyType='File', WFRequestVariable=s.text(full))
     s.set('idle', s.do('number', 'Number', WFNumberActionNumber=0))
+    s.set('stay', s.text('yes'))        # an agent that asked for one thing often asks for the next
 
 
 def _check(s, job, name):

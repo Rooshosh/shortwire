@@ -11,7 +11,7 @@ Screen-driving tools (phonedriver, agent-iphone) tap what a person would tap. Th
 1. The computer writes a job to the relay and sends a wake-up with Bark (https://github.com/Finb/Bark, open source, free iPhone app).
 2. Bark's notification starts the Shortcut **Shortwire** (iOS 27 automation "when I get a notification", app Bark, title "shortwire").
 3. Shortwire fetches the job, checks its signature, runs the Shortcut **Shortwire Commands** by name with the arguments, and posts the answer.
-4. It looks for a follow-up for about 45 s, so several commands need one wake-up.
+4. After an answer it looks for a follow-up for about 45 s, so several commands need one wake-up.
 
 ## The channel: two ways, same words
 
@@ -60,8 +60,11 @@ every other. `shortwire setup` waits for it. The wake-up is `level: passive` (no
 - **Only iCloud links open Shortcuts straight from a web page.** `shortcuts://import-shortcut?url=` refuses every other address without asking for it.
 - **A shared Shortcut may contain only actions that iOS allows in one.** With any other it says "This shortcut can't be imported because it contains features not supported on
   this device", and the log names the action. Finding reminder lists and playing music by name are refused, so neither is a command. Every signed file has to be added once by hand.
-- **After a run iOS waits about 7 s before it starts the next**, also for a notification that came during the run. Seen in the simulator. A job that comes while a run is still
-  looking is taken by that run.
+- **iOS keeps every wake-up that comes during a run, and starts a run for each of them afterwards**, about 5 s after the one before (iPad, Bark; in the simulator about 7 s). A job that comes while a run is
+  still looking is taken by that run, so these later runs have nothing to do. They used to look for 45 s each, one after another, for minutes after the last command. Now a run that has answered nothing stops
+  after four looks, about 10 s. The computer sends its second wake-up only after 13 s, because an answer usually takes about ten.
+- **An answer does not show that a wake-up worked.** On 29 December 2026 eight commands, each a minute after the last, were all answered by a run that such a held wake-up had started before. To test a cold start,
+  wait until the device's log shows no request for a while, and then see that the run began after the command was sent.
 - **A quiet notification starts the automation too**: "passive", and with the same collapse id each time, so each replaces the one before. Seen with Apple's push on an iPad, from the ntfy app.
 - **iOS asks whether the Shortcuts app may use the location only while that app is open.** Started by a notification the command hung for 129 s, failed, and every wake-up waited behind
   it. So a pack that needs such a permission asks for it when a person presses its play button, and doing that once is a step of the installation.

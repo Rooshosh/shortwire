@@ -35,7 +35,7 @@ export class Phone {
     private readonly catalog: Catalog,
     private readonly key: string,
     /** When to notify the phone, in ms. One can be lost, or come while iOS holds the automation back. */
-    private readonly wakes = { asleep: [0, 8000, 20_000], awake: [10_000, 20_000] }, // awake, it looks at least every nine seconds
+    private readonly wakes = { asleep: [0, 13_000, 26_000], awake: [10_000, 20_000] }, // asleep, a phone answers after about ten seconds; awake, it looks at least every nine
     /** A file whose time says when the phone last answered, because every `shortwire run` is a process of its own. */
     private readonly note?: string,
   ) {

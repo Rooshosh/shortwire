@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-uBYHTrzja5TkPzz2pfy//NMTjwf/TrYF1ZxF00x2LJ8='; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-QVClQ75DaeEgmq6fN7WbiLeRpIjHcWpf3auK62e0/DM='; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
@@ -167,17 +167,31 @@ const list = JSON.parse(find('list').textContent);
 const open = one => one.link || FILES + encodeURIComponent(one.file);
 let mine;
 
+/** Remembers a part of the setup for an hour. A tab's own storage is not enough: on an iPad it was gone after some minutes in other apps. */
+function keep(name, value) {
+  try { localStorage.setItem('shortwire-' + name, JSON.stringify({ value, until: Date.now() + 3600e3 })); } catch { /* storage is off: a reload starts over */ }
+}
+function kept(name) {
+  try {
+    const { value, until } = JSON.parse(localStorage.getItem('shortwire-' + name));
+    if (Date.now() < until) return value;
+    localStorage.removeItem('shortwire-' + name);
+  } catch { /* nothing there */ }
+  return '';
+}
+
 function show(own) {
   mine = own;
   for (const one of document.querySelectorAll('.with')) one.hidden = !own;
   for (const one of document.querySelectorAll('.without')) one.hidden = Boolean(own);
-  if (own) bark(sessionStorage.getItem('bark') || '');
+  const address = kept('bark');       // read also without a setup, so that an old one is thrown away
+  if (own) bark(address);
 }
 
 /** Takes what was pasted, and says whether it is an address from Bark. */
 function bark(text) {
   mine.wake = barkAddress(text);
-  if (mine.wake) sessionStorage.setItem('bark', mine.wake);
+  if (mine.wake) keep('bark', mine.wake);
   find('found').textContent = mine.wake ? 'Found it: ' + mine.wake : text ? 'That is not from Bark. Its copy button is next to the example.' : '';
   find('connect').classList.toggle('off', !mine.wake);
   find('connect').href = 'shortcuts://run-shortcut?name=Shortwire&input=text&text=' + encodeURIComponent(setupLine(mine));
@@ -188,12 +202,12 @@ function start() {
   const hash = location.hash;
   if (hash.length > 1) {
     own = readOwn(hash);
-    // Out of the address bar, so that it is not in the history or in a shared link. A reload finds it in this tab's storage.
+    // Out of the address bar, so that it is not in the history or in a shared link. A reload finds it in the browser's storage, for an hour.
     history.replaceState(null, '', location.pathname + location.search);
     find('bad').hidden = Boolean(own);
-    if (own) sessionStorage.setItem('shortwire', hash);
+    if (own) keep('setup', hash);
   } else {
-    own = readOwn(sessionStorage.getItem('shortwire') || '');
+    own = readOwn(kept('setup'));
   }
   show(own);
 }
@@ -214,7 +228,9 @@ document.addEventListener('click', async event => {
 });
 find('paste').addEventListener('click', async () => {
   try {
-    bark(await navigator.clipboard.readText());
+    const text = await navigator.clipboard.readText();
+    bark(text);
+    if (!text) find('found').textContent = 'There was nothing to paste. Press Copy in Bark, then try again.';
   } catch {
     find('bark').focus();
   }
