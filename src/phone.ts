@@ -64,8 +64,10 @@ export class Phone {
     const job = makeJob(this.key, this.catalog.shortcut, { command: name, ...check(command, given) });
 
     const done = new AbortController();
-    const late = AbortSignal.timeout(timeout * 1000);
-    const stop = AbortSignal.any([done.signal, late, ...(signal ? [signal] : [])]);
+    // Not AbortSignal.timeout: inside AbortSignal.any, Node 20 can throw it away before it goes off.
+    const late = new AbortController();
+    const timer = setTimeout(() => late.abort(new DOMException('No answer in time', 'TimeoutError')), timeout * 1000);
+    const stop = AbortSignal.any([done.signal, late.signal, ...(signal ? [signal] : [])]);
     let underway = false; // sent, and nothing heard yet
     try {
       await this.channel.ready(stop);
@@ -81,9 +83,10 @@ export class Phone {
       return result;
     } catch (error) {
       signal?.throwIfAborted();
-      if (!this.isOurs(error)) throw late.aborted ? new NoAnswer(timeout, this.forged.has(job.id)) : error;
+      if (!this.isOurs(error)) throw late.signal.aborted ? new NoAnswer(timeout, this.forged.has(job.id)) : error;
       throw underway ? new Error(`${(error as Error).message}\nThe command was sent before that, and may still run within two minutes. Look before you repeat a change.`) : error;
     } finally {
+      clearTimeout(timer);
       done.abort();
       this.forged.delete(job.id);
     }

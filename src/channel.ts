@@ -72,7 +72,8 @@ export class Channel {
   async connect(seconds: number, signal?: AbortSignal): Promise<boolean> {
     let found: string | undefined;
     const enough = new AbortController();
-    const stop = AbortSignal.any([enough.signal, AbortSignal.timeout(seconds * 1000), ...(signal ? [signal] : [])]);
+    const timer = setTimeout(() => enough.abort(), seconds * 1000);
+    const stop = AbortSignal.any([enough.signal, ...(signal ? [signal] : [])]);
     try {
       for await (const text of this.answers(Math.floor(Date.now() / 1000) - KEPT, stop)) {
         const wake = this.address(text);
@@ -84,6 +85,8 @@ export class Channel {
     } catch (error) {
       signal?.throwIfAborted();
       if (!stop.aborted) throw error;
+    } finally {
+      clearTimeout(timer);
     }
     if (found) await saveWake(this.settings, found);
     return Boolean(found);
