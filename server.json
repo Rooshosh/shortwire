@@ -1,0 +1,30 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.Rooshosh/shortwire",
+  "title": "shortwire",
+  "description": "Run commands on your iPhone through Apple Shortcuts: reminders, calendar, timers, location and more",
+  "repository": {
+    "url": "https://github.com/Rooshosh/shortwire",
+    "source": "github"
+  },
+  "websiteUrl": "https://github.com/Rooshosh/shortwire#readme",
+  "version": "0.1.4",
+  "packages": [
+    {
+      "registryType": "npm",
+      "registryBaseUrl": "https://registry.npmjs.org",
+      "identifier": "shortwire",
+      "version": "0.1.4",
+      "runtimeHint": "npx",
+      "transport": {
+        "type": "stdio"
+      },
+      "packageArguments": [
+        {
+          "type": "positional",
+          "value": "mcp"
+        }
+      ]
+    }
+  ]
+}

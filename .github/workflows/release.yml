@@ -1,4 +1,5 @@
-# A tag such as v0.1.1 publishes that version to npm. npm trusts this workflow, so no token is kept anywhere.
+# A tag such as v0.1.1 publishes that version to npm, and then lists it in the MCP registry. Both trust this workflow,
+# so no token is kept anywhere.
 name: release
 on:
   push:
@@ -24,3 +25,30 @@ jobs:
         run: |
           name=$(node -p "require('./package.json').name + '@' + require('./package.json').version")
           npm view "$name" version 2>/dev/null | grep -q . || npm publish --access public
+
+  registry:
+    needs: npm
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      PUBLISHER: v1.8.1
+    steps:
+      - uses: actions/checkout@v5
+      - uses: sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6 # v4.1.2
+      - name: Get mcp-publisher and check who built it
+        run: |
+          file=mcp-publisher_linux_amd64.tar.gz
+          url=https://github.com/modelcontextprotocol/registry/releases/download/$PUBLISHER
+          curl -fsSLO "$url/$file" && curl -fsSLO "$url/$file.sigstore.json"
+          cosign verify-blob --bundle "$file.sigstore.json" \
+            --certificate-identity "https://github.com/modelcontextprotocol/registry/.github/workflows/release.yml@refs/tags/$PUBLISHER" \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com "$file"
+          tar xzf "$file" mcp-publisher
+      - name: List this version
+        run: |
+          v=${GITHUB_REF_NAME#v}
+          jq --arg v "$v" '.version = $v | .packages[0].version = $v' server.json > new.json && mv new.json server.json
+          ./mcp-publisher login github-oidc
+          # npm needs a moment before everybody sees a new version.
+          for try in 1 2 3 4 5 6; do ./mcp-publisher publish && exit 0; sleep 20; done
+          exit 1
