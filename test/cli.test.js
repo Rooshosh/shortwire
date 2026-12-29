@@ -9,7 +9,7 @@ import { Catalog, check, usage } from '../dist/catalog.js';
 import { makeJob, sign } from '../dist/job.js';
 import { qr } from '../dist/qr.js';
 import { newSettings, phonePage, setupLine } from '../dist/settings.js';
-import { fakeNtfy, fakePhone } from './fakes.js';
+import { fakeBark, fakeNtfy, fakePhone } from './fakes.js';
 
 const folder = await mkdtemp(join(tmpdir(), 'shortwire-'));
 const file = join(folder, 'deep', 'config.json');
@@ -21,26 +21,41 @@ const cli = (...args) => new Promise(resolve => {
 });
 
 test('from setup to an answer, as a person would do it', async () => {
-  const ntfy = await fakeNtfy();
+  const ntfy = await fakeNtfy(), bark = await fakeBark();
   assert.match((await cli('run', 'battery')).err, /shortwire setup/);
 
   const { out } = await cli('setup', '--ntfy', ntfy.url);
   assert.equal((await stat(file)).mode & 0o777, 0o600);
-  const phone = fakePhone(out.match(/\{"v":1.*\}/)[0], { battery: () => ({ ok: true, answer: { level: 81 } }), volume: ({ level }) => ({ ok: true, answer: `Volume ${level}` }) });
-  ntfy.onPublish = m => { if (m.title === 'shortwire') phone.wake().catch(() => {}); };
+  const own = await readFile(file, 'utf8');
+  assert.ok(out.includes(`#t=${JSON.parse(own).topic}`));
+  // The page puts together the line, with what Bark copied.
+  const phone = fakePhone(setupLine({ ...JSON.parse(own), wake: bark.url }), { battery: () => ({ ok: true, answer: { level: 81 } }), volume: ({ level }) => ({ ok: true, answer: `Volume ${level}` }) });
+  bark.onPush = () => phone.wake().catch(() => {});
+
+  assert.match((await cli('run', 'battery', '--timeout', '8')).err, /not connected yet/);
+  await phone.connect();
 
   assert.deepEqual(await cli('run', 'battery', '--json'), { code: 0, out: '{"level":81}\n', err: '' });
   assert.equal((await cli('run', 'volume', 'level=30')).out, 'Volume 30\n');
   const wrong = await cli('run', 'volume', 'level=300');
   assert.equal(wrong.code, 1);
   assert.match(wrong.err, /level=0-100/);
+  bark.knows = false;
+  await new Promise(done => setTimeout(done, 50));
+  await rm(`${file}.answered`);
+  assert.match((await cli('run', 'battery', '--timeout', '3')).err, /Bark does not know this phone/);
   ntfy.close();
+  bark.close();
 
   const before = await readFile(file, 'utf8');
   await cli('setup');
   assert.equal(await readFile(file, 'utf8'), before, 'setup shows the line again and changes nothing');
-  await cli('setup', '--new');
+  const again = await cli('setup', '--new');
   assert.notEqual(await readFile(file, 'utf8'), before);
+  assert.equal(JSON.parse(again.out.match(/\{"v":1.*\}/)[0]).wake, bark.url, 'the phone that is set up sends its address once more');
+  assert.match((await cli('setup', '--bark', 'hello')).err, /not an address from Bark/);
+  await cli('setup', '--bark', `curl ${bark.url}/Title/Body`);
+  assert.equal(JSON.parse(await readFile(file, 'utf8')).wake, bark.url);
 });
 
 test('unknown things are errors that help', async () => {

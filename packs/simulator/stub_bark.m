@@ -1,4 +1,4 @@
-// Stands in for the ntfy app in a simulator: same bundle id, and all it does is ask to show notifications.
+// Stands in for the Bark app in a simulator: same bundle id, and all it does is ask to show notifications.
 #import <UIKit/UIKit.h>
 #import <UserNotifications/UserNotifications.h>
 

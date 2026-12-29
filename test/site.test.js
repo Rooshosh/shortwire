@@ -3,13 +3,13 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { newSettings, phonePage, setupLine } from '../dist/settings.js';
+import { barkAddress, newSettings, phonePage, setupLine } from '../dist/settings.js';
 
 const root = new URL('../', import.meta.url);
 const page = readFileSync(new URL('site/index.html', root), 'utf8');
 const script = page.match(/<script>([\s\S]*?)<\/script>/)[1];
 const functions = script.slice(script.indexOf('function readOwn'), script.indexOf('const find'));
-const { readOwn, setupLine: again } = new Function(`${functions}; return { readOwn, setupLine };`)();
+const { readOwn, setupLine: again, barkAddress: found } = new Function(`${functions}; return { readOwn, setupLine, barkAddress };`)();
 
 test('the page makes the same setup line as the computer', () => {
   const kinds = [
@@ -20,8 +20,24 @@ test('the page makes the same setup line as the computer', () => {
     for (const only of [undefined, 'battery timer.left clipboard.set']) {
       const settings = { ...newSettings(...kind), ...(only && { only }) };
       assert.equal(again(readOwn(new URL(phonePage(settings)).hash)), setupLine(settings), kind.join(' '));
+      const wake = 'https://api.day.app/abc';
+      assert.equal(again({ ...readOwn(new URL(phonePage(settings)).hash), wake }), setupLine({ ...settings, wake }));
     }
   }
+});
+
+test('the address of the phone is found in whatever Bark copies', () => {
+  const key = 'yhzD8EsVZ5vuJCxz2mN4aB', at = `https://api.day.app/${key}`;
+  const copied = {
+    [at]: at,
+    [`${at}/Title/Body?group=a&ttl=1`]: at,
+    [`curl -X GET '${at}/Title/Body?group=a'`]: at,
+    [`curl -X POST ${at} \\\n  -d'body=x'`]: at,
+    [`curl -X POST https://api.day.app/push \\\n -d '{\n "title": "x",\n "device_key": "${key}"}'`]: at,
+    [`https://me.example:8080/bark/${key}/x`]: `https://me.example:8080/bark/${key}`,
+    '': undefined, hello: undefined, 'https://api.day.app/': undefined, 'https://api.day.app/short/Title': undefined, 'javascript:alert(1)//abcdefghijklmnopqrst': undefined,
+  };
+  for (const [text, address] of Object.entries(copied)) for (const find of [found, barkAddress]) assert.equal(find(text), address, text);
 });
 
 test('the page refuses a link that somebody has changed', () => {

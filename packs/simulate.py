@@ -33,6 +33,7 @@ HERE = Path(__file__).resolve().parent
 WORK = Path(os.environ.get('SHORTWIRE_TEST', Path.home() / 'shortwire-test'))
 DEVICE, IOS = 'shortwire-test', 'com.apple.CoreSimulator.SimRuntime.iOS-27-0'
 YES = ['Always Allow', 'Allow Full Access', 'Allow While Using App', 'Allow', 'OK', 'Continue', 'Done']
+WAKE = 'https://bark.example/' + 'a' * 22
 KEY, BASE, PORT = 'k' * 64, 'sw-' + '0' * 32, 8766
 
 
@@ -77,9 +78,9 @@ class Phone:
             raise SystemExit('AXe is missing. Install it, or set AXE to its path.')
         if not (self.tools / 'read_screen').exists():
             subprocess.run([HERE / 'simulator/build_tools.sh', self.tools], check=True)
-        if 'io.heckel.ntfy' not in sh('xcrun', 'simctl', 'listapps', self.udid):
-            sh('xcrun', 'simctl', 'install', self.udid, self.tools / 'ntfy.app')
-            sh('xcrun', 'simctl', 'launch', self.udid, 'io.heckel.ntfy')
+        if shortwire.BARK['BundleIdentifier'] not in sh('xcrun', 'simctl', 'listapps', self.udid):
+            sh('xcrun', 'simctl', 'install', self.udid, self.tools / 'bark.app')
+            sh('xcrun', 'simctl', 'launch', self.udid, shortwire.BARK['BundleIdentifier'])
             time.sleep(3)
             self.say_yes()
 
@@ -177,7 +178,7 @@ class Phone:
 
     def notify(self, title='shortwire'):
         push = json.dumps({'aps': {'alert': {'title': title, 'body': 'wake up'}}})
-        subprocess.run(['xcrun', 'simctl', 'push', self.udid, 'io.heckel.ntfy', '-'], input=push, capture_output=True, text=True)
+        subprocess.run(['xcrun', 'simctl', 'push', self.udid, shortwire.BARK['BundleIdentifier'], '-'], input=push, capture_output=True, text=True)
 
 
 def post(url, body):
@@ -233,7 +234,7 @@ def run(phone, server, sent, seconds=25):
 
 
 def setup_line(server):
-    return json.dumps({'v': 1, 'jobs': f'{server}/{BASE}-jobs/raw?poll=1&since=2m', 'answers': f'{server}/{BASE}-answers', 'key': KEY})
+    return json.dumps({'v': 1, 'jobs': f'{server}/{BASE}-jobs/raw?poll=1&since=2m', 'answers': f'{server}/{BASE}-answers', 'key': KEY, 'wake': WAKE})
 
 
 def address():

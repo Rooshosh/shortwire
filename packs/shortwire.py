@@ -7,12 +7,12 @@ while another is going, so the runs have to agree on who takes a job: the newest
 from shortcut import INPUT, NUMBER, Shortcut, dictionary, number, rows, text, var
 
 NAME = 'Shortwire'
-NTFY = {'BundleIdentifier': 'io.heckel.ntfy', 'Name': 'ntfy', 'TeamIdentifier': 'YXQ4AMS4B4'}
+BARK = {'BundleIdentifier': 'me.fin.bark', 'Name': 'Bark', 'TeamIdentifier': '5U8LBRXG3A'}
 WAKE_TITLE = 'shortwire'
 CLOCK_SLACK = 120       # seconds a job's time may be off
-LOOKS = 9               # looks without a job before it stops, at about 1, 2, 4, 7, 11, 16, 22, 29 and 37 s. A wake-up is what ntfy.sh
-                        # allows least of, about ten an hour, and an agent thinks for some seconds between two commands. It hands
-                        # out a job only 1.3 s after it was sent, so the first look may find nothing
+LOOKS = 9               # looks without a job before it stops, at about 1, 2, 4, 7, 11, 16, 22, 29 and 37 s: an agent thinks for some
+                        # seconds between two commands, and a phone that still looks answers in one. ntfy.sh hands out a job only
+                        # 1.3 s after it was sent, so the first look may find nothing
 KEPT = 3700             # characters of ids remembered, a hundred of them, so a job that comes twice runs once
 SEEN, TURN = 'shortwire-seen', 'shortwire-turn'        # names in what Shortcuts stores between runs
 SETUP = 'shortwire-setup'       # kept for this Shortcut alone: another one that asks for the same name gets nothing
@@ -24,7 +24,7 @@ LOOK, REPLACE = 'Look for commands now', 'Paste a new setup line'
 
 def dispatcher():
     s = Shortcut(NAME)
-    s.automation('WFNotificationTrigger', SelectedApps=NTFY, Conditions=rows(('Title', 0, {'Title': WAKE_TITLE})))
+    s.automation('WFNotificationTrigger', SelectedApps=BARK, Conditions=rows(('Title', 0, {'Title': WAKE_TITLE})))
 
     s.section = 'setup'
     s.set('line', s.do('getstoredcontent', 'Stored Content', WFStoredContentKey=SETUP))
@@ -39,6 +39,7 @@ def dispatcher():
     s.set('installed', s.text('\n', s.do('getmyworkflows', 'My Shortcuts'), '\n'))
     s.set('idle', s.do('number', 'Number', WFNumberActionNumber=0))
 
+    _tell_the_computer(s)
     _take_turn(s)
     with s.times(200):
         s.section = 'fetch'
@@ -63,8 +64,7 @@ def _by_link(s):
     with s.if_(s.do('text.match', 'Matches', text=text(given), WFMatchTextPattern=LINE), 'has a value') as linked:
         s.do('alert', WFAlertActionTitle='Connect this device to your computer?', WFAlertActionCancelButtonShown=True, WFAlertActionMessage=
              'An agent there can then use Shortwire here. Go on only if you have just run "shortwire setup" yourself. If iOS asks something after this, allow it.')
-        s.do('setstoredcontent', WFStoredContentKey=SETUP, WFInput=text(given))
-        s.set('line', given)
+        _keep(s, given)
         linked.otherwise()
         s.do('notification', WFNotificationActionTitle='Shortwire is not set up',
              WFNotificationActionBody='Run "shortwire setup" on your computer and follow the page it opens.')
@@ -89,10 +89,26 @@ def _by_hand(s):
         with s.if_(whole, 'has no value'):
             s.do('alert', WFAlertActionTitle='That is not the setup line', WFAlertActionMessage=QUESTION, WFAlertActionCancelButtonShown=False)
             s.do('exit')
-        s.do('setstoredcontent', WFStoredContentKey=SETUP, WFInput=text(given))
-        s.set('line', given)
+        _keep(s, given)
         s.do('alert', WFAlertActionTitle='Shortwire is set up', WFAlertActionCancelButtonShown=False, WFAlertActionMessage=
-             'Its automation has to be on too: the arrow after "ntfy", then Enabled. Now Shortwire looks for commands for a few seconds. If iOS asks something, allow it.')
+             'Its automation has to be on too: the arrow after "Bark", then Enabled. Now Shortwire looks for commands for a few seconds. If iOS asks something, allow it.')
+
+
+def _keep(s, line):
+    s.do('setstoredcontent', WFStoredContentKey=SETUP, WFInput=text(line))
+    s.set('line', line)
+    s.set('new', s.text('yes'))
+
+
+def _tell_the_computer(s):
+    """Bark makes its address on the phone, and the computer needs it to wake the phone. The install page put it into the setup line, so
+    send it from there, signed like an answer. Only ever after a person has set Shortwire up."""
+    s.section = 'connect'
+    wake = var('setup').key('wake')
+    with s.if_(var('new'), 'has a value'):
+        with s.if_(wake, 'has a value'):
+            s.set('body', s.text(s.do('dictionary', 'Dictionary', WFItems=dictionary({'ok': True, 'answer': {'wake': wake}}))))
+            _answer(s, s.text('connected'), s.text(var('setup').key('key')))
 
 
 def _take_turn(s):

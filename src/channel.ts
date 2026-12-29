@@ -1,20 +1,22 @@
 /** Carries messages between the computer and the phone. ntfy and `shortwire serve` speak the same few words of HTTP. */
 import { setTimeout as sleep } from 'node:timers/promises';
-import type { Job } from './job.js';
-import type { Settings } from './settings.js';
+import { readAnswer, type Job } from './job.js';
+import { barkAddress, saveSettings, type Settings } from './settings.js';
 
 const NTFY_LIMIT = 4096; // bytes; ntfy turns longer messages into files, which the phone does not look for
 const ANSWER_LIMIT = 1_000_000;
+const KEPT = 12 * 3600; // seconds that ntfy.sh keeps a message
+const NOT_CONNECTED = 'The phone is not connected yet. Run "shortwire setup" and follow the page it opens there.';
 
 export class Channel {
   private readonly at: string;
   private readonly headers: Record<string, string>;
-  private readonly ntfyHeaders: Record<string, string>;
 
   constructor(private readonly settings: Settings) {
     this.at = settings.relay ? `${settings.relay}/` : `${settings.ntfy}/${settings.topic}-`;
-    this.ntfyHeaders = settings.ntfyToken ? { Authorization: `Bearer ${settings.ntfyToken}` } : {};
-    this.headers = settings.relay ? { 'X-Shortwire-Key': settings.relayKey ?? '' } : this.ntfyHeaders;
+    this.headers = settings.relay
+      ? { 'X-Shortwire-Key': settings.relayKey ?? '' }
+      : settings.ntfyToken ? { Authorization: `Bearer ${settings.ntfyToken}` } : {};
   }
 
   async send(job: Job, signal: AbortSignal): Promise<void> {
@@ -22,18 +24,54 @@ export class Channel {
     if (!this.settings.relay && Buffer.byteLength(text) > NTFY_LIMIT) {
       throw new Error('This is too long to send through ntfy, which takes about 4,000 characters. With a relay of your own there is room: see "shortwire serve".');
     }
-    // Without this ntfy counts it as a notification for iPhones, of which it sends only a few an hour.
+    // Nobody subscribes to this with the ntfy app, so ntfy need not pass it on to phones.
     const headers = this.settings.relay ? this.headers : { ...this.headers, Firebase: 'no' };
     await post(`${this.at}jobs`, text, headers, signal);
   }
 
   /**
-   * The notification that starts the Shortcut. It never says what the job is, since it stays on the lock screen.
-   * With low priority iOS shows no banner and still starts the Shortcut; with the same sequence id each one replaces the last.
+   * The notification that starts the Shortcut. It never says what the job is, since it passes Bark's server and stays on the lock screen.
+   * Passive: iOS shows no banner and still starts the Shortcut. With the same id each one replaces the last.
    */
   async wake(signal: AbortSignal): Promise<void> {
-    const headers = { ...this.ntfyHeaders, Title: 'shortwire', Priority: 'low', 'Sequence-ID': 'wake' };
-    await post(`${this.settings.ntfy}/${this.settings.topic}`, 'Your agent is using this phone.', headers, signal);
+    if (!this.settings.wake && !(await this.connect(5, signal))) throw new Error(NOT_CONNECTED);
+    const wake = this.settings.wake!;
+    const push = { title: 'shortwire', body: 'Your agent is using this device.', level: 'passive', id: 'shortwire', group: 'shortwire', isArchive: '0' };
+    let response: Response;
+    try {
+      response = await fetch(wake, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(push), signal });
+    } catch (error) {
+      if (signal.aborted) throw error;
+      throw new Error(`Cannot reach ${new URL(wake).host}, which wakes the phone. Is this computer online?`);
+    }
+    const text = await response.text();
+    if (response.ok) return;
+    if (/device token/i.test(text)) throw new Error('Bark does not know this phone any more. Open the Bark app there, copy its address, and run: shortwire setup --bark ADDRESS');
+    throw new Error(`${new URL(wake).host}, which wakes the phone, answered ${response.status}: ${text.slice(0, 200)}`);
+  }
+
+  /**
+   * Hears from the phone, once, how to wake it. Bark makes that address on the phone, so only the phone can tell. Shortwire sends it when it
+   * is connected, signed like an answer, with "connected" for an id. True when it is known and saved.
+   */
+  async connect(seconds: number, signal?: AbortSignal): Promise<boolean> {
+    const enough = new AbortController();
+    const stop = AbortSignal.any([enough.signal, AbortSignal.timeout(seconds * 1000), ...(signal ? [signal] : [])]);
+    try {
+      for await (const text of this.answers(Math.floor(Date.now() / 1000) - KEPT, stop)) {
+        const answer = readAnswer(this.settings.key, 'connected', text);
+        const wake = answer && answer !== 'forged' && barkAddress(String((answer.answer as { wake?: unknown })?.wake ?? ''));
+        if (!wake) continue;
+        // What is kept comes all at once and the newest last, so the first one may be of a phone from before.
+        if (!this.settings.wake) setTimeout(() => enough.abort(), 300);
+        this.settings.wake = wake;
+      }
+    } catch (error) {
+      signal?.throwIfAborted();
+      if (!stop.aborted) throw error;
+    }
+    if (this.settings.wake) await saveSettings(this.settings);
+    return Boolean(this.settings.wake);
   }
 
   /** Every answer since a moment, and then each new one as it comes, over one open connection. */

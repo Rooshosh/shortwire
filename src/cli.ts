@@ -8,7 +8,7 @@ import { serveMcp } from './mcp.js';
 import { Phone } from './phone.js';
 import { forTerminal, qr } from './qr.js';
 import { relay } from './relay.js';
-import { loadSettings, newSettings, phonePage, saveSettings, settingsFile, setupLine } from './settings.js';
+import { barkAddress, loadSettings, newSettings, phonePage, saveSettings, settingsFile, setupLine } from './settings.js';
 import { version } from './version.js';
 
 const HELP = `Let an agent use your iPhone.
@@ -20,10 +20,11 @@ const HELP = `Let an agent use your iPhone.
   shortwire mcp                   the MCP server, for an agent
   shortwire serve                 keep jobs and answers on this computer instead of on ntfy
 
-setup   --ntfy URL     your own ntfy server (default https://ntfy.sh)
+setup   --ntfy URL     your own ntfy server to keep jobs and answers (default https://ntfy.sh)
         --token TOKEN  its access token
         --relay URL    the address of "shortwire serve", as the phone reaches it
         --only A,B     the phone runs only these commands, whatever it is sent ("all": every one)
+        --bark ADDRESS what the Bark app on the phone copies; only needed if the phone could not send it
         --new          replace the key you have; the phone then needs the new line
 run     --timeout N    seconds to wait (default 40)
         --json         print the answer as JSON
@@ -37,6 +38,7 @@ const { values: flags, positionals } = parseArgs({
     token: { type: 'string' },
     relay: { type: 'string' },
     only: { type: 'string' },
+    bark: { type: 'string' },
     new: { type: 'boolean' },
     timeout: { type: 'string', default: '40' },
     json: { type: 'boolean' },
@@ -54,6 +56,7 @@ async function phone(catalog: Catalog): Promise<Phone> {
 }
 
 async function setup(): Promise<void> {
+  const before = existsSync(settingsFile()) ? await loadSettings().catch(() => undefined) : undefined;
   if (!existsSync(settingsFile()) || flags.new) {
     await saveSettings(newSettings(flags.ntfy, flags.token, flags.relay));
   } else if (flags.relay || flags.token) {
@@ -66,30 +69,35 @@ async function setup(): Promise<void> {
     settings.only = names.join(' ') === 'all' ? undefined : names.map(name => catalog.find(name).name).join(' ');
     await saveSettings(settings);
   }
-  const line = setupLine(settings);
+  if (flags.bark !== undefined) {
+    const wake = barkAddress(flags.bark);
+    if (!wake) throw new Error('That is not an address from Bark. It looks like https://api.day.app/ and then letters and numbers. In Bark, press the copy button.');
+    settings.wake = wake;
+    await saveSettings(settings);
+  }
   const page = phonePage(settings);
-  if (process.stdout.isTTY) {
+  const seen = process.stdout.isTTY;
+  if (seen) {
     console.log(`\nPoint the camera of your iPhone or iPad (iOS 27 or later) at this. It opens a page with the steps:\n\n${forTerminal(qr(page))}\n`);
     console.log(`It holds a key to your phone, so keep it to yourself. No camera? Open this there:\n\n${page}\n`);
   } else {
     console.log(`\nOpen this on the iPhone or iPad (iOS 27 or later). It holds a key to your phone, so keep it to yourself:\n\n${page}\n`);
   }
-  console.log(`The steps, in short:
+  const wake = settings.wake ?? before?.wake;
+  if (wake) {
+    console.log(`A phone that is set up already needs only this new line. Press the play button on Shortwire in the Shortcuts app there, choose "Paste a new setup line", and paste:
 
-1. Install the free app ntfy, allow notifications, and subscribe to this topic${settings.ntfy === 'https://ntfy.sh' ? '' : ` on ${settings.ntfy}`}:
-
-   ${settings.topic}
-
-2. On the page, add the two Shortcuts, switch on the automation in Shortwire and press Connect.
-3. Here: shortwire doctor
-
-Shortwire set up before, or no page? Press its play button in the Shortcuts app and paste this:
-
-   ${line}
+   ${setupLine({ ...settings, wake })}
 `);
+  }
   if (!settings.relay) {
     console.log(`Whoever runs ${new URL(settings.ntfy).host} can read what your agent asks and what the phone answers.\nTo keep that on your own computer, see: shortwire serve\n`);
   }
+  if (settings.wake || !seen) return void console.log('When the steps on the phone are done: shortwire doctor');
+  console.log('Waiting for the phone. You can stop this with Ctrl-C and run "shortwire doctor" later.');
+  if (!(await new Channel(settings).connect(1800))) throw new Error('Nothing came from the phone in half an hour. Run "shortwire doctor" when the steps are done.');
+  console.log('The phone is connected. Now a first command:\n');
+  if (!(await doctor(settings, await Catalog.load()))) process.exitCode = 1;
 }
 
 async function list(): Promise<void> {

@@ -1,4 +1,4 @@
-// A stand-in for ntfy and one for the phone. The phone knows only what a person pastes into it: the setup line.
+// Stand-ins for ntfy, for Bark's server and for the phone. The phone knows only what a person pastes into it: the setup line.
 import { randomBytes } from 'node:crypto';
 import { createServer } from 'node:http';
 import { sign, signReply } from '../dist/job.js';
@@ -23,10 +23,7 @@ export async function fakeNtfy() {
       for await (const chunk of request) text += chunk;
       if (ntfy.refuse.length) return reply(429, { code: 42901, http: 429, error: ntfy.refuse.shift() });
       const message = { id: randomBytes(6).toString('hex'), time: Math.floor(Date.now() / 1000), event: 'message', topic, message: text };
-      if (request.headers.title) message.title = request.headers.title;
-      if (request.headers.priority) message.priority = request.headers.priority;
       message.pushed = request.headers.firebase !== 'no' && url.searchParams.get('firebase') !== 'no';
-      if (request.headers['sequence-id']) message.sequence_id = request.headers['sequence-id'];
       if (Buffer.byteLength(text) > 4096) {
         files.set(message.id, text);
         message.message = 'You received a file: attachment.txt';
@@ -54,10 +51,27 @@ export async function fakeNtfy() {
     response.on('close', () => listeners.delete(l));
   });
   ntfy.url = await listen(server);
-  ntfy.wakes = () => ntfy.published.filter(m => m.title === 'shortwire').length;
   ntfy.dropConnections = () => { for (const l of listeners) l.response.destroy(); };
   ntfy.close = () => { server.closeAllConnections(); server.close(); };
   return ntfy;
+}
+
+/** Like api.day.app on 29 December 2026. `url` is the address of one phone. */
+export async function fakeBark() {
+  const key = 'yhzD8EsVZ5vuJCxz2mN4aB';
+  const bark = { pushes: [], knows: true, onPush: () => {} };
+  const server = createServer(async (request, response) => {
+    let text = '';
+    for await (const chunk of request) text += chunk;
+    const reply = (code, message) => response.writeHead(code, { 'Content-Type': 'application/json' }).end(JSON.stringify({ code, message, timestamp: 0 }));
+    if (request.method !== 'POST' || request.url !== `/${key}` || !bark.knows) return reply(400, `failed to get device token: failed to get [${request.url.slice(1)}] device token from database`);
+    bark.pushes.push(JSON.parse(text));
+    reply(200, 'success');
+    bark.onPush();
+  });
+  bark.url = `${await listen(server)}/${key}`;
+  bark.close = () => { server.closeAllConnections(); server.close(); };
+  return bark;
 }
 
 /** Does what packs/shortwire.py makes the phone do. `commands` says what each command answers. */
@@ -70,6 +84,8 @@ export function fakePhone(line, commands) {
     const reply = { id, body: JSON.stringify(answer) };
     return fetch(setup.answers, { method: 'POST', headers, body: JSON.stringify({ v: 1, ...reply, sig: signReply(setup.key, reply) }) });
   };
+  /** After the setup line is in: what `_tell_the_computer` does. */
+  phone.connect = () => post({ id: 'connected', ok: true, answer: { wake: setup.wake } });
   phone.wake = async () => {
     const response = await fetch(setup.jobs, { headers });
     // Shortcuts reads text only when it is called text; anything else is a file to it.

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-qaZTInnMrgAjDqhM2l/TQHbzUwieDcXw43d/EPowkrQ='; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-uBYHTrzja5TkPzz2pfy//NMTjwf/TrYF1ZxF00x2LJ8='; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
@@ -35,6 +35,8 @@ ol > li { counter-increment: step; position: relative; background: var(--card); 
 ol > li::before { content: counter(step); position: absolute; left: 1rem; top: .95rem; width: 1.55rem; height: 1.55rem; border-radius: 50%; background: var(--text); color: var(--card); font-size: .85rem; font-weight: 600; display: grid; place-items: center }
 .button { display: inline-block; min-height: 44px; padding: .58rem 1.1rem; border: 0; border-radius: 999px; background: var(--act); color: var(--on-act); font: inherit; font-weight: 600; text-decoration: none; cursor: pointer }
 .button:active { opacity: .7 }
+input { display: block; width: 100%; margin: .6rem 0 0; padding: .6rem .7rem; border: 1px solid var(--line); border-radius: 10px; background: var(--back); color: var(--text); font: 16px ui-monospace, Menlo, monospace }
+.off { opacity: .35; pointer-events: none }
 .link { padding: 0; border: 0; background: none; color: var(--act); font: inherit; text-decoration: underline; cursor: pointer }
 code { font: .86em/1.4 ui-monospace, Menlo, monospace; overflow-wrap: anywhere }
 .value { display: block; word-break: break-all; background: var(--back); border-radius: 10px; padding: .55rem .7rem; margin: 0 0 .6rem }
@@ -59,29 +61,30 @@ a { color: var(--act) }
 
 <ol class="with" hidden>
   <li>
-    <h2>Get ntfy</h2>
-    <p>It wakes Shortwire up. Open it once and allow notifications. Critical alerts are not needed: press <b>Don't Allow</b>.</p>
-    <a class="button" href="https://apps.apple.com/app/ntfy/id1625396347">ntfy in the App Store</a>
+    <h2>Get Bark</h2>
+    <p>This free, open-source app gets the notification that starts Shortwire. Open it and turn notifications on. Critical alerts are not needed: press <b>Don't Allow</b>.</p>
+    <a class="button" href="https://apps.apple.com/app/bark-custom-notifications/id1403753865">Bark in the App Store</a>
   </li>
   <li>
-    <h2>Subscribe to your topic</h2>
-    <p>In ntfy press +, paste this and press Subscribe.<span id="other-server" hidden> Choose "Use another server" and give it <code id="server"></code></span></p>
-    <code class="value" id="topic"></code>
-    <button class="button" data-copy="topic">Copy topic</button>
+    <h2>Bring its address here</h2>
+    <p>In Bark, press the copy button on the example. Then come back and press this.</p>
+    <button class="button" id="paste">Paste from Bark</button>
+    <input id="bark" placeholder="or paste it here" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="What Bark copied">
+    <p class="soft after" id="found" role="status"></p>
   </li>
   <li>
     <h2>Add two Shortcuts</h2>
     <p>The first holds everything an agent can do here. The second takes its commands.</p>
     <a class="button" data-add="Shortwire Commands">Add Shortwire Commands</a>
     <a class="button" data-add="Shortwire">Add Shortwire</a>
-    <p class="after">Shortwire opens when it is added. Press the small arrow after "ntfy" and turn <b>Enabled</b> on.</p>
+    <p class="after">Shortwire opens when it is added. Press the small arrow after "Bark" and turn <b>Enabled</b> on.</p>
   </li>
   <li>
     <h2>Connect it to your computer</h2>
     <p>Press this, then <b>OK</b>. When iOS asks whether Shortwire may connect or run another shortcut, press <b>Allow</b>.</p>
     <a class="button" id="connect">Connect Shortwire</a>
-    <p class="soft after">This hands Shortwire the key to your phone. It stays on this phone: the page sends nothing anywhere.
-      If nothing happens, <button class="link" data-copy="line">copy the setup line</button>, press the play button on Shortwire and paste it.</p>
+    <p class="soft after">This hands Shortwire the key to your phone. The page itself sends nothing anywhere.
+      If nothing happens, <button class="link" data-copy>copy the setup line</button>, press the play button on Shortwire and paste it.</p>
   </li>
   <li>
     <h2>Location, calendar and reminders</h2>
@@ -90,8 +93,8 @@ a { color: var(--act) }
   </li>
   <li>
     <h2>Back to your computer</h2>
-    <code class="value">npx shortwire doctor</code>
-    <p>It tells you whether everything works. The first time your agent asks for something new, iOS may ask whether Shortwire may send it: <b>Always Allow</b>.</p>
+    <p>It says that the phone is connected, and tries a first command. If it does not: <code>npx shortwire doctor</code></p>
+    <p>The first time your agent asks for something new, iOS may ask whether Shortwire may send it. Press <b>Always Allow</b>.</p>
   </li>
 </ol>
 
@@ -142,23 +145,40 @@ function setupLine(own) {
     key: own.k,
     ...(own.rk && { relay_key: own.rk }),
     ...(own.o && { only: own.o }),
+    ...(own.wake && { wake: own.wake }),
   });
+}
+
+/** The phone's own address, out of what Bark copied. The same as barkAddress() in src/settings.ts. */
+function barkAddress(text) {
+  const [, server, path = ''] = text.match(/(https?:\/\/[^\s"'\\/?#]+)(\/[^\s"'\\?#]*)?/) ?? [];
+  if (!server) return undefined;
+  const parts = path.split('/').slice(1);
+  const at = parts.findIndex(part => /^[A-Za-z0-9]{16,64}$/.test(part));
+  if (at >= 0) return [server, ...parts.slice(0, at + 1)].join('/');
+  const key = text.match(/"device_key"\s*:\s*"([A-Za-z0-9]{16,64})"/)?.[1];
+  return key && [server, ...parts.filter(part => part && part !== 'push'), key].join('/');
 }
 
 const find = id => document.getElementById(id);
 const list = JSON.parse(find('list').textContent);
 const open = one => one.link || FILES + encodeURIComponent(one.file);
-let copies = {};
+let mine;
 
 function show(own) {
+  mine = own;
   for (const one of document.querySelectorAll('.with')) one.hidden = !own;
   for (const one of document.querySelectorAll('.without')) one.hidden = Boolean(own);
-  if (!own) return;
-  copies = { topic: own.t, line: setupLine(own) };
-  find('connect').href = 'shortcuts://run-shortcut?name=Shortwire&input=text&text=' + encodeURIComponent(copies.line);
-  find('topic').textContent = own.t;
-  find('other-server').hidden = !own.n;
-  find('server').textContent = own.n || '';
+  if (own) bark(sessionStorage.getItem('bark') || '');
+}
+
+/** Takes what was pasted, and says whether it is an address from Bark. */
+function bark(text) {
+  mine.wake = barkAddress(text);
+  if (mine.wake) sessionStorage.setItem('bark', mine.wake);
+  find('found').textContent = mine.wake ? 'Found it: ' + mine.wake : text ? 'That is not from Bark. Its copy button is next to the example.' : '';
+  find('connect').classList.toggle('off', !mine.wake);
+  find('connect').href = 'shortcuts://run-shortcut?name=Shortwire&input=text&text=' + encodeURIComponent(setupLine(mine));
 }
 
 function start() {
@@ -183,13 +203,21 @@ document.addEventListener('click', async event => {
   if (!button) return;
   const label = button.dataset.label ||= button.textContent;
   try {
-    await navigator.clipboard.writeText(copies[button.dataset.copy]);
+    await navigator.clipboard.writeText(setupLine(mine));
     button.textContent = 'Copied';
   } catch {
     button.textContent = 'Could not copy';
   }
   setTimeout(() => { button.textContent = label; }, 1600);
 });
+find('paste').addEventListener('click', async () => {
+  try {
+    bark(await navigator.clipboard.readText());
+  } catch {
+    find('bark').focus();
+  }
+});
+find('bark').addEventListener('input', event => bark(event.target.value));
 addEventListener('hashchange', start);      // the code scanned again while the page is open
 start();
 </script>

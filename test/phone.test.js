@@ -9,8 +9,8 @@ import { doctor } from '../dist/doctor.js';
 import { signReply } from '../dist/job.js';
 import { NoAnswer, Phone } from '../dist/phone.js';
 import { relay } from '../dist/relay.js';
-import { newSettings, setupLine } from '../dist/settings.js';
-import { fakeNtfy, fakePhone, listen } from './fakes.js';
+import { loadSettings, newSettings, setupLine } from '../dist/settings.js';
+import { fakeBark, fakeNtfy, fakePhone, listen } from './fakes.js';
 
 const catalog = await Catalog.load(new URL('catalog.json', import.meta.url));
 const quick = { asleep: [0, 150, 300], awake: [100, 200] };
@@ -20,10 +20,11 @@ const answers = {
   'note.read': ({ title }) => ({ ok: true, answer: title.repeat(2000) }),
   appearance: () => ({ ok: false, error: 'Not now' }),
 };
-let ntfy, own, closing;
+let ntfy, bark, own, closing;
+process.env.SHORTWIRE_CONFIG = join(mkdtempSync(join(tmpdir(), 'shortwire-')), 'config.json');
 
-beforeEach(async () => { ntfy = await fakeNtfy(); closing = []; });
-afterEach(() => { ntfy.close(); for (const close of closing) close(); });
+beforeEach(async () => { ntfy = await fakeNtfy(); bark = await fakeBark(); closing = []; });
+afterEach(() => { ntfy.close(); bark.close(); for (const close of closing) close(); });
 
 async function start(kind, { wakesLost = 0, behaviour = answers } = {}) {
   let settings = newSettings(ntfy.url);
@@ -33,8 +34,9 @@ async function start(kind, { wakesLost = 0, behaviour = answers } = {}) {
     settings.relay = await listen(own);
     closing.push(() => { own.closeAllConnections(); own.close(); });
   }
+  settings.wake = bark.url;
   const device = fakePhone(setupLine(settings), behaviour);
-  ntfy.onPublish = m => { if (m.title === 'shortwire' && wakesLost-- <= 0) device.wake().catch(() => {}); }; // it may outlive the test
+  bark.onPush = () => { if (wakesLost-- <= 0) device.wake().catch(() => {}); }; // it may outlive the test
   return { settings, device, phone: new Phone(new Channel(settings), catalog, settings.key, quick) };
 }
 
@@ -56,7 +58,7 @@ for (const kind of ['ntfy', 'own relay']) {
     const { phone, device } = await start(kind, { wakesLost: 1 });
     await phone.run('battery', {});
     assert.equal(device.ran.length, 1);
-    assert.equal(ntfy.wakes(), 2);
+    assert.equal(bark.pushes.length, 2);
   });
 
   test(`${kind}: a long answer arrives whole`, async () => {
@@ -78,7 +80,7 @@ for (const kind of ['ntfy', 'own relay']) {
     const { settings } = await start(kind);
     const said = [];
     assert.equal(await doctor(settings, catalog, line => said.push(line)), true);
-    ntfy.onPublish = () => {};
+    bark.onPush = () => {};
     assert.equal(await doctor(settings, catalog, line => said.push(line), 0.3), false);
     assert.match(said.at(-1), /arrives switched off/);
   });
@@ -87,10 +89,24 @@ for (const kind of ['ntfy', 'own relay']) {
 test('the notification does not say what the job is', async () => {
   const { phone } = await start('ntfy');
   await phone.run('volume', { level: 30 });
-  const [wake] = ntfy.published.filter(m => m.title === 'shortwire');
-  assert.doesNotMatch(JSON.stringify(wake), /volume|level/);
-  assert.equal(ntfy.published.filter(m => m.pushed).length, 1); // the job and the answer do not use up what ntfy.sh sends to iPhones
-  assert.deepEqual([wake.priority, wake.sequence_id], ['low', 'wake']); // no banner, and one line instead of a stack
+  const [push] = bark.pushes;
+  assert.doesNotMatch(JSON.stringify({ ...push, level: undefined }), /volume|level|30/);
+  assert.equal(ntfy.published.filter(m => m.pushed).length, 0); // nobody uses the ntfy app, so ntfy.sh need not send anything to phones
+  assert.deepEqual([push.title, push.level, push.id, push.isArchive], ['shortwire', 'passive', 'shortwire', '0']); // no banner, one line instead of a stack, no history
+});
+
+test('the newest address of the phone counts, and only a signed one', async () => {
+  const { settings, phone } = await start('ntfy');
+  const say = (wake, key = settings.key) => {
+    const reply = { id: 'connected', body: JSON.stringify({ ok: true, answer: { wake } }) };
+    return fetch(`${ntfy.url}/${settings.topic}-answers`, { method: 'POST', body: JSON.stringify({ v: 1, ...reply, sig: signReply(key, reply) }) });
+  };
+  delete settings.wake;
+  await say(bark.url.replace('yhz', 'old'));
+  await say(bark.url);
+  await say('https://evil.example/aaaaaaaaaaaaaaaaaaaaaa', 'f'.repeat(64));
+  assert.deepEqual(await phone.run('battery', {}), { level: 81, charging: false });
+  assert.equal((await loadSettings()).wake, bark.url);
 });
 
 test('a phone that has just answered is not notified again', async () => {
@@ -99,7 +115,7 @@ test('a phone that has just answered is not notified again', async () => {
   const looking = setInterval(device.wake, 20);
   await phone.run('battery', {});
   clearInterval(looking);
-  assert.equal(ntfy.wakes(), 1);
+  assert.equal(bark.pushes.length, 1);
 });
 
 test('a new process knows that the phone is still looking', async () => {
@@ -109,10 +125,10 @@ test('a new process knows that the phone is still looking', async () => {
   const looking = setInterval(device.wake, 20);
   await new Phone(new Channel(settings), catalog, settings.key, quick, note).run('battery', {});
   clearInterval(looking);
-  assert.equal(ntfy.wakes(), 1);
+  assert.equal(bark.pushes.length, 1);
   utimesSync(note, 0, 0);
   await new Phone(new Channel(settings), catalog, settings.key, quick, note).run('battery', {});
-  assert.equal(ntfy.wakes(), 2);
+  assert.equal(bark.pushes.length, 2);
 });
 
 test('waiting takes one request, not many: ntfy.sh gives out one every five seconds', async () => {

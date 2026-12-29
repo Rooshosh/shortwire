@@ -6,7 +6,7 @@
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 
-const KEEP = 5 * 60; // seconds
+const KEEP = 60 * 60; // seconds; the phone may be connected a while before anybody asks
 const MOST = 500; // messages in a topic
 const LONGEST = 1_000_000; // bytes
 

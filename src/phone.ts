@@ -34,8 +34,8 @@ export class Phone {
     private readonly channel: Channel,
     private readonly catalog: Catalog,
     private readonly key: string,
-    /** When to notify the phone, in ms. One can be lost, but ntfy.sh passes only about ten an hour on, so not many. */
-    private readonly wakes = { asleep: [0, 15_000], awake: [10_000, 25_000] }, // awake, it looks at least every nine seconds
+    /** When to notify the phone, in ms. One can be lost, or come while iOS holds the automation back. */
+    private readonly wakes = { asleep: [0, 8000, 20_000], awake: [10_000, 20_000] }, // awake, it looks at least every nine seconds
     /** A file whose time says when the phone last answered, because every `shortwire run` is a process of its own. */
     private readonly note?: string,
   ) {

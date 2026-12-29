@@ -5,7 +5,7 @@ import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 
 export interface Settings {
-  /** The ntfy server that wakes the phone, and carries everything unless `relay` is set. */
+  /** The ntfy server that keeps jobs and answers until the other side fetches them, unless `relay` is set. */
   ntfy: string;
   ntfyToken?: string;
   topic: string;
@@ -14,6 +14,8 @@ export interface Settings {
   /** The address of `shortwire serve`, as the phone reaches it. */
   relay?: string;
   relayKey?: string;
+  /** The address of the Bark app on the phone, which wakes it. The phone sends it when it is connected. */
+  wake?: string;
   /** The commands the phone may run, with spaces between. Without it: all. The phone keeps to it, whatever this computer sends. */
   only?: string;
 }
@@ -59,6 +61,17 @@ export async function loadSettings(): Promise<Settings> {
   return settings;
 }
 
+/** The phone's own address, out of whatever Bark's copy button gave: the address alone or an example with it. site/index.html does the same. */
+export function barkAddress(text: string): string | undefined {
+  const [, server, path = ''] = text.match(/(https?:\/\/[^\s"'\\/?#]+)(\/[^\s"'\\?#]*)?/) ?? [];
+  if (!server) return undefined;
+  const parts = path.split('/').slice(1);
+  const at = parts.findIndex(part => /^[A-Za-z0-9]{16,64}$/.test(part));
+  if (at >= 0) return [server, ...parts.slice(0, at + 1)].join('/');
+  const key = text.match(/"device_key"\s*:\s*"([A-Za-z0-9]{16,64})"/)?.[1];
+  return key && [server, ...parts.filter(part => part && part !== 'push'), key].join('/');
+}
+
 const PAGE = 'https://rooshosh.github.io/shortwire/';
 
 /**
@@ -97,5 +110,6 @@ export function setupLine(s: Settings): string {
     key: s.key,
     ...(s.relayKey && { relay_key: s.relayKey }),
     ...(s.only && { only: s.only }),
+    ...(s.wake && { wake: s.wake }),
   });
 }

@@ -74,7 +74,7 @@ class Generated(unittest.TestCase):
                 for kind, name in references({k: v for k, v in p.items() if k != 'WFVariableName'}):
                     if name.startswith('Repeat'):
                         self.assertEqual(name.split()[-1] if name[-1].isdigit() else '1', str(depth), f'{s.name}: {name}')
-                    elif not (s.name == 'Shortwire' and name == 'forged'):      # empty until there is one
+                    elif not (s.name == 'Shortwire' and name in ('forged', 'new')):      # empty until there is one
                         self.assertIn(name, made, f'{s.name}: {kind}')
                 if 'WFRepeatCount' in p or 'WFControlFlowMode' in p and 'WFCondition' not in p and p['WFControlFlowMode'] == 0:
                     depth += 1
@@ -163,15 +163,27 @@ class Shortwire(unittest.TestCase):
         self.assertIn("'line'", str(open_[1]['WFInput']))
         self.assertTrue(actions[at][1]['WFAlertActionCancelButtonShown'])
 
+    def test_tells_the_computer_only_after_it_was_set_up(self):
+        actions = [a['WFWorkflowActionParameters'] for a in shortwire.dispatcher().actions]
+        at = next(i for i, p in enumerate(actions) if p.get('WFHTTPMethod') == 'POST')
+        open_ = []
+        for p in actions[:at]:
+            if p.get('WFControlFlowMode') == 0:
+                open_.append(str(p.get('WFInput')))
+            elif p.get('WFControlFlowMode') == 2:
+                open_.pop()
+        self.assertIn("'new'", open_[0])
+        self.assertIn('wake', open_[1])
+
     def test_what_a_link_may_hold(self):
         good = '{"v":1,"jobs":"https://ntfy.sh/sw-1-jobs/raw?poll=1&since=2m","answers":"https://ntfy.sh/sw-1-answers?firebase=no","key":"' + 'a' * 64 + '","relay_key":"b"}'
         self.assertTrue(re.match(shortwire.LINE, good))
         for bad in '', 'shortwire', good[:-1], good.replace('https://ntfy.sh/sw-1-jobs', 'file:///x'), good.replace('a' * 64, 'a'), 'x' + good:
             self.assertFalse(re.match(shortwire.LINE, bad), bad)
 
-    def test_starts_from_ntfy_only(self):
+    def test_starts_from_bark_only(self):
         [automation] = shortwire.dispatcher().automations
-        self.assertEqual(automation['WFTriggerSerializedParameters']['SelectedApps']['BundleIdentifier'], 'io.heckel.ntfy')
+        self.assertEqual(automation['WFTriggerSerializedParameters']['SelectedApps']['BundleIdentifier'], 'me.fin.bark')
 
     def test_remembers_the_job_before_running_it(self):
         order = [a['WFWorkflowActionIdentifier'].split('.')[-1] for a in shortwire.dispatcher().actions]
