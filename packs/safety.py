@@ -120,10 +120,10 @@ def main():
     expect('the next job after one that breaks', job(build.COMMANDS, battery), '"ok": true')
     ran = [m for m in simulate.messages(server, 'ran', broken['t']) if 'broken' in m]
     report(len(ran) == 1, 'a job that breaks is not run again', f'ran {len(ran)} time(s)')
-    connecting(server, phone, shortcuts, expect, report)
     counts = {title: len(simulate.answers(server, ident)) for title, ident in sent}
     forged = 'wrong key', 'changed after signing'       # these may be answered again on the next wake-up
     report(all(n == 1 for title, n in counts.items() if title not in forged), 'each genuine job is answered once', counts)
+    connecting(server, phone, shortcuts, expect, report)        # last: a new Shortwire has forgotten which jobs it ran
     raise SystemExit(f'{len(wrong)} wrong' if wrong else 0)
 
 
