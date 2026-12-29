@@ -83,14 +83,14 @@ What was tried in the simulator, each time with a phone at rest:
 
 Everything off is not recommended: we have not seen how quickly Apple delivers a push then.
 
-**With Apple's real push, on an iPad:** a passive notification that replaces the one before started the automation 3 times, in 4 to 6 seconds, with another app in front and nothing to see
-on the screen. Those came from the ntfy app, which shortwire used until 28 December 2026. Not yet seen on a device: the same with Bark.
+**With Bark itself, on an iPad** (iPadOS 27.3.1, 29 December 2026): 8 of 8 starts from rest gave an answer, in 8 to 9 seconds. For 7 of them the device's log shows that the run began about 4 seconds after the
+command; it missed the start of the other. Another app was in front, a Focus was on, and nothing showed on the screen in the picture taken during a start. Not yet tried: a locked device, and Bark's own notification settings changed.
 
 ## If nothing happens
 
 - Is the automation still on? A newer Shortwire arrives with it switched off.
 - "Automation failed" on the phone: a command failed there. After several in a row iOS waits, up to about two minutes, before it starts Shortwire again.
-- Commands a while apart take longer than those in a row, about ten seconds instead of seven. iOS starts the next run some seconds after the last one ended.
+- Commands a while apart take longer than those in a row, about nine seconds instead of seven. iOS starts the next run some seconds after the last one ended.
 - One command waits and all others with it: it may be waiting for a question iOS does not show. Press **Answer now** on the page, or the play button on Shortwire Commands.
 - Bark's notification arrives, the automation is on, and still nothing starts: delete Bark and install it again, then connect again. In a simulator iOS once kept one installation of an app
   out of what automations see, for good; a new installation was fine.

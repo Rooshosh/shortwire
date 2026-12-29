@@ -85,7 +85,7 @@ changing are apart so that you can always allow the first and be asked about the
 ## Limits
 
 - ntfy.sh allows 250 messages a day from one address, which is about 125 commands. Your own ntfy server or `shortwire serve` has more room.
-- **It is not instant.** On an iPad a command after a pause took about ten seconds: four until the notification had started the Shortcut, the rest to fetch, run and answer. After an answer
+- **It is not instant.** On an iPad a command after a pause took about nine seconds: four until the notification had started the Shortcut, the rest to fetch, run and answer. After an answer
   the phone listens for about 45 seconds, and a command in that time took about seven.
 - Opening an app, a link or Maps needs an unlocked phone.
 - Every wake-up leaves one line in Notification Center, replaced each time.
