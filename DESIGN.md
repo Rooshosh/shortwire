@@ -77,6 +77,9 @@ every other. `shortwire setup` waits for it. The wake-up is `level: passive` (no
   one thing, or shows it, compares the title once more itself.
 - **So a job without an answer may still run, as long as it is not older than 120 s.** The computer has to say so, and not that nothing happened.
 - **Each job is remembered as soon as its signature is good**, before it runs. Several wake-ups run it once, and one that failed is not tried again.
+- **A repeated change is the same job.** Whoever gets no answer asks again, and a new id would add a reminder twice. So the computer keeps id and time of a change without an answer for ten minutes (a hash
+  of the arguments, not the words), sends the same id again, and first looks for an answer that came late. After a second silence it lets go, because a job that failed on the phone would never run again.
+  A reader on Reddit pointed out the gap on 30 December 2026.
 
 ## Messages (JSON)
 

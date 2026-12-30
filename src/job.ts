@@ -39,8 +39,8 @@ function seal(key: string, parts: (string | number)[]): string {
   return createHash('sha256').update([key, ...parts, key].join('\n')).digest('hex');
 }
 
-export function makeJob(key: string, run: string, args: object, now = Date.now()): Job {
-  const job = { id: randomUUID(), t: Math.floor(now / 1000), run, args: JSON.stringify(args) };
+export function makeJob(key: string, run: string, args: object, now = Date.now(), id: string = randomUUID()): Job {
+  const job = { id, t: Math.floor(now / 1000), run, args: JSON.stringify(args) };
   return { v: 1, ...job, sig: sign(key, job) };
 }
 

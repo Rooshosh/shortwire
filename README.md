@@ -93,6 +93,8 @@ changing are apart so that you can always allow the first and be asked about the
 - **Locked, it works too:** with the screen off an iPad read its battery and the time. Opening an app, a link or Maps needs an unlocked phone, and which other commands do is not known yet.
 - Every wake-up leaves one line in Notification Center, replaced each time.
 - An action that fails in a Shortcut ends it without an answer. shortwire then says that the command may have run, and does not guess.
+- **A change is not made twice by asking again.** Each job has an ID that the phone remembers. If a change got no answer and the same one is asked for within ten minutes,
+  shortwire sends the same job, so the phone runs it only if it has not yet, and an answer that was late is still found. Only if that gets no answer either is the next one a new job.
 - **It cannot use an app that has no Shortcuts actions.** For that you need a tool that sees and taps the screen, such as
   [phonedriver](https://github.com/hridaya423/phonedriver), [agent-iphone](https://github.com/minpeter/agent-iphone) or
   [esp32-iphone-agent](https://github.com/onehumanbeing/esp32-iphone-agent). They can do more. shortwire needs nothing plugged in and leaves the screen alone.

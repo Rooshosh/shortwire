@@ -262,3 +262,60 @@ test('nobody gets anything from the relay without its key', async () => {
   const response = await fetch(`${settings.relay}/jobs`, { method: 'POST', body: 'x'.repeat(1_100_000), headers: { 'X-Shortwire-Key': settings.relayKey } });
   assert.equal(response.status, 413);
 });
+
+/** Volume, on a phone that takes its time or gives up, as many times as told. */
+async function forgetful(kind, first) {
+  let times = 0;
+  const own = { ...answers, volume: ({ level }) => (times++ ? answers.volume({ level }) : first(level)) };
+  const started = await start(kind, { behaviour: own });
+  const file = join(mkdtempSync(join(tmpdir(), 'shortwire-')), 'answered');
+  // Each `shortwire run` is a process of its own, so each try gets a new Phone.
+  return { ...started, again: (level = 30, more = {}) => new Phone(new Channel(started.settings), catalog, started.settings.key, quick, file).run('volume', { level }, { timeout: 0.6, ...more }) };
+}
+
+for (const kind of ['ntfy', 'own relay']) {
+  test(`${kind}: a change whose answer was late is not made twice when it is repeated`, async () => {
+    const { device, again } = await forgetful(kind, async level => { await new Promise(done => setTimeout(done, 1000)); return { ok: true, answer: `late ${level}` }; });
+    await assert.rejects(again(), NoAnswer);
+    assert.equal(await again(30, { timeout: 5 }), 'late 30');
+    assert.equal(device.ran.length, 1);
+    assert.equal(await again(30, { timeout: 5 }), '30'); // answered, so the next one is a new wish
+    assert.equal(device.ran.length, 2);
+  });
+}
+
+test('a repeated change that the phone never got is made once', async () => {
+  const { device, again } = await forgetful('ntfy', level => ({ ok: true, answer: `${level}` }));
+  const push = bark.onPush;
+  bark.onPush = () => {};
+  await assert.rejects(again(), NoAnswer);
+  bark.onPush = push;
+  assert.equal(await again(30, { timeout: 5 }), '30');
+  assert.equal(device.ran.length, 1);
+});
+
+test('a change that failed on the phone can be made at the third try', async () => {
+  const { device, again } = await forgetful('ntfy', () => new Promise(() => {})); // a failed action ends the Shortcut without an answer
+  await assert.rejects(again(), /may have run/);
+  await assert.rejects(again(30, { timeout: 2.5 }), /ran once at most/);
+  assert.equal(device.ran.length, 1);
+  assert.equal(await again(30, { timeout: 5 }), '30');
+  assert.equal(device.ran.length, 2);
+});
+
+test('another change, or a no from the phone, is not taken for a repeat', async () => {
+  const { device, again } = await forgetful('ntfy', () => new Promise(() => {}));
+  await assert.rejects(again(30), NoAnswer);
+  assert.equal(await again(40, { timeout: 5 }), '40');
+  const { phone, device: other } = await start('ntfy');
+  for (let i = 0; i < 2; i++) await assert.rejects(phone.run('appearance', { mode: 'dark' }), /Not now/);
+  assert.equal(other.ran.length, 2);
+  assert.equal(device.ran.length, 2);
+});
+
+test('a client that stops waiting and repeats gets the same job', async () => {
+  const { device, again } = await forgetful('ntfy', async level => { await new Promise(done => setTimeout(done, 700)); return { ok: true, answer: `late ${level}` }; });
+  await assert.rejects(again(30, { timeout: 9, signal: AbortSignal.timeout(400) }));
+  assert.equal(await again(30, { timeout: 5 }), 'late 30');
+  assert.equal(device.ran.length, 1);
+});
