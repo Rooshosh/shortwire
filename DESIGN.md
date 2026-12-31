@@ -93,7 +93,7 @@ nothing better comes in time: it usually means that phone and computer have diff
 
 ## Two Shortcuts
 
-Until 28 December 2026 every pack was a Shortcut of its own: nine to add, about fifty taps. Now all commands are in **Shortwire Commands**, 677 actions. On an iPad it
+Until 28 December 2026 every pack was a Shortcut of its own: nine to add, about fifty taps. Now all commands are in **Shortwire Commands**, 689 actions. On an iPad it
 takes about 2.5 s of each command to load and run it. It is not part of **Shortwire** itself, because a new version of that loses its setup line and arrives with the automation off, and commands are what changes.
 
 ## Safety is what the phone allows

@@ -1,6 +1,6 @@
 {
   "name": "shortwire",
-  "version": "0.1.5",
+  "version": "0.2.0",
   "mcpName": "io.github.Rooshosh/shortwire",
   "description": "Let your agent use your iPhone, without tapping through its screen. MCP server and CLI over Apple Shortcuts",
   "type": "module",

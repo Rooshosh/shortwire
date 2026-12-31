@@ -1,6 +1,6 @@
 # On the iPhone, step by step
 
-Tried on an iPad with iPadOS 27.3.1 on 28 and 29 December 2026. What was seen only in an iOS 27.0 simulator says so.
+Tried on an iPad with iPadOS 27.3.1 on 28, 29 and 31 December 2026. What was seen only in an iOS 27.0 simulator says so.
 
 ## Install
 
