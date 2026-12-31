@@ -17,11 +17,11 @@ the table, locked or with something else on its screen. No jailbreak, no cable, 
 
 ## What it can do
 
-55 commands, all in one Shortcut. 52 have run on an iPad with iPadOS 27.3.1, the other 3 (sound and Do Not Disturb) in Apple's simulator.
+56 commands, all in one Shortcut. 52 have run on an iPad with iPadOS 27.3.1, the other 3 (sound and Do Not Disturb) in Apple's simulator.
 
 | | Reads | Changes |
 |---|---|---|
-| **Device** | battery, lock and screen, model, time, IP address, network | orientation lock |
+| **Device** | battery, locked or not, an overview in one go, model, time, IP address, network | orientation lock |
 | **Display and sound** | brightness, volume | brightness, light or dark mode, say something aloud, play a sound |
 | **Focus** | which Focus is on | Do Not Disturb, also until a time |
 | **Clock** | alarms, time left on the timer | timer, stopwatch, add an alarm, switch one on or off |
@@ -92,6 +92,7 @@ changing are apart so that you can always allow the first and be asked about the
   the phone listens for about 45 seconds, and a command in that time took about seven.
 - **Locked, it works too:** with the screen off an iPad read its battery and the time. Opening an app, a link or Maps needs an unlocked phone, and which other commands do is not known yet.
 - Every wake-up leaves one line in Notification Center, replaced each time.
+- `reminder.add` and `event.add` answer with what is really on the phone afterwards: title, time and list or calendar. The other changes answer `done`.
 - An action that fails in a Shortcut ends it without an answer. shortwire then says that the command may have run, and does not guess.
 - **A change is not made twice by asking again.** Each job has an ID that the phone remembers. If a change got no answer and the same one is asked for within ten minutes,
   shortwire sends the same job, so the phone runs it only if it has not yet, and an answer that was late is still found. Only if that gets no answer either is the next one a new job.

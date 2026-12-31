@@ -29,9 +29,10 @@ def make(only):
         p.give_list(p.find('filter.calendarevents', ('Title', CONTAINS, p.arg('text')), ('Start Date', BETWEEN, (p.date('after'), p.date('before'))),
                            limit=p.number_or('limit', 10), sort='Start Date'), row)
 
-    @p.command('event.add', 'change', 'Add an event to the default calendar. Nobody is invited.', arg('title', 'string', 'title'), arg('start', 'string', f'such as {WHEN}'),
+    @p.command('event.add', 'change', 'Add an event to the default calendar. Nobody is invited. Answers with the event as it was made.', arg('title', 'string', 'title'), arg('start', 'string', f'such as {WHEN}'),
                arg('end', 'string', 'when it ends'), arg('place', 'string', 'where', required=False), arg('notes', 'string', 'more text', required=False))
     def _():
-        p.do('addnewevent', WFCalendarItemTitle=text(p.arg('title')), WFCalendarItemStartDate=text(p.date('start')), WFCalendarItemEndDate=text(p.date('end')),
+        e = p.do('addnewevent', 'New Event', WFCalendarItemTitle=text(p.arg('title')), WFCalendarItemStartDate=text(p.date('start')), WFCalendarItemEndDate=text(p.date('end')),
              WFCalendarItemLocation=text(p.arg('place')), WFCalendarItemNotes=text(p.arg('notes')), ShowWhenRun=False)
+        p.give_fields(**row(e))     # what is in the calendar now, not what was asked for
     return p

@@ -62,7 +62,6 @@
   "simulator, iOS 27.0"
  ],
  "event.add": [
-  "iPad, iPadOS 27.3.1",
   "simulator, iOS 27.0"
  ],
  "events": [
@@ -93,6 +92,9 @@
   "iPad, iPadOS 27.3.1",
   "simulator, iOS 27.0"
  ],
+ "locked": [
+  "simulator, iOS 27.0"
+ ],
  "network": [
   "iPad, iPadOS 27.3.1"
  ],
@@ -118,7 +120,6 @@
   "simulator, iOS 27.0"
  ],
  "reminder.add": [
-  "iPad, iPadOS 27.3.1",
   "simulator, iOS 27.0"
  ],
  "reminder.done": [

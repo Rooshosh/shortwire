@@ -25,6 +25,10 @@ def make(only):
             playing=p.do('getcurrentsong', 'Current Song', Subject='Current Song'),
             orientation=p.intent(SHORTCUTS, 'GetOrientationAction', 'Orientation'))
 
+    @p.command('locked', 'read', 'Whether the phone is locked.')
+    def _():
+        p.give_fields(locked=truth(p.detail('Device Is Locked')))
+
     @p.command('device-info', 'read', 'Name, model and iOS version of the phone.')
     def _():
         p.give_fields(name=p.detail('Device Name'), model=p.detail('Device Model'), ios=p.detail('System Version'), build=p.detail('System Build Number'),

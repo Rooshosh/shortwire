@@ -54,7 +54,7 @@ Other questions come the first time a command does something new. Unlock the pho
 | Allow "Shortwire Commands" to copy to the clipboard? | clipboard.set | Allow |
 | Allow "Shortwire Commands" to display notifications? | notify | Allow |
 | Allow "Shortwire Commands" to open "example.org"? | url.open, once for each website | Allow |
-| Allow "Shortwire" to send 1 Clock item to your server? The same for Settings, Notes, network information and others | the first command that reads such a thing | Always Allow |
+| Allow "Shortwire" to send 1 Clock item to your server? The same for Settings, Notes, network information and others | the first command that reads such a thing. Adding a reminder or an event reads it back, so it counts too | Always Allow |
 
 These questions also show when a notification started the command. While one waits, that command gives no answer and the others wait behind it.
 

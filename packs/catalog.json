@@ -69,6 +69,17 @@
    ]
   },
   {
+   "name": "locked",
+   "pack": "device",
+   "kind": "read",
+   "does": "Whether the phone is locked.",
+   "args": [],
+   "ios": "27.0",
+   "tested": [
+    "simulator, iOS 27.0"
+   ]
+  },
+  {
    "name": "device-info",
    "pack": "device",
    "kind": "read",
@@ -525,7 +536,7 @@
    "name": "reminder.add",
    "pack": "reminders",
    "kind": "change",
-   "does": "Add a reminder to the default list.",
+   "does": "Add a reminder to the default list. Answers with the reminder as it was made.",
    "args": [
     {
      "name": "title",
@@ -548,7 +559,6 @@
    ],
    "ios": "27.0",
    "tested": [
-    "iPad, iPadOS 27.3.1",
     "simulator, iOS 27.0"
    ]
   },
@@ -712,7 +722,7 @@
    "name": "event.add",
    "pack": "calendar",
    "kind": "change",
-   "does": "Add an event to the default calendar. Nobody is invited.",
+   "does": "Add an event to the default calendar. Nobody is invited. Answers with the event as it was made.",
    "args": [
     {
      "name": "title",
@@ -747,7 +757,6 @@
    ],
    "ios": "27.0",
    "tested": [
-    "iPad, iPadOS 27.3.1",
     "simulator, iOS 27.0"
    ]
   },
